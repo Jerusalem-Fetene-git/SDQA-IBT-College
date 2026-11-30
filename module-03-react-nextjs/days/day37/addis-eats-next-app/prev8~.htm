@@ -1,0 +1,76 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Markdown Preview</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; padding: 20px; max-width: 900px; margin: 0 auto; background-color: #FFFFFF; color: #000000; }
+h1, h2, h3, h4, h5, h6 { margin-top: 24px; margin-bottom: 16px; font-weight: 600; }
+h1 { font-size: 2em; border-bottom: 1px solid rgba(0,0,0, 0.2); padding-bottom: .3em; }
+h2 { font-size: 1.5em; border-bottom: 1px solid rgba(0,0,0, 0.2); padding-bottom: .3em; }
+h3 { font-size: 1.25em; }
+code { background-color: rgba(0,0,0, 0.07); padding: 0.2em 0.4em; border-radius: 3px; font-family: Consolas, "Courier New", monospace; font-size: 85%; }
+pre { background-color: rgba(0,0,0, 0.05); padding: 16px; overflow: auto; border-radius: 3px; }
+pre code { background-color: transparent; padding: 0; }
+blockquote { padding: 0 1em; color: rgba(0,0,0, 0.7); border-left: 0.25em solid rgba(0,0,0, 0.3); margin: 0; }
+table { border-collapse: collapse; width: 100%; }
+table, th, td { border: 1px solid rgba(0,0,0, 0.2); }
+th, td { padding: 6px 13px; }
+th { background-color: rgba(0,0,0, 0.05); font-weight: 600; }
+tr:nth-child(even) { background-color: rgba(0,0,0, 0.03); }
+ul, ol { padding-left: 2em; }
+a { color: #0366d6; text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; }
+hr { height: 0.25em; padding: 0; margin: 24px 0; background-color: rgba(0,0,0, 0.2); border: 0; }
+.wb-markdown-highlight { background-color: #FFFFBF !important; transition: background-color 0.3s ease; }
+</style>
+</head>
+<body class="wb-markdown-preview">
+<p data-source-line="1">--Every route, its strategy, and
+--one line saying why.</p>
+<h1 data-source-line="5">Addis Eats - Route Strategy Documentation</h1>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Strategy</th>
+<th>Why?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Static</td>
+<td>The story and static contact address never change between builds.</td>
+</tr>
+<tr>
+<td><code>/menu</code></td>
+<td>ISR (1 hour)</td>
+<td>Dishes change occasionally; page load speed is critical.</td>
+</tr>
+<tr>
+<td><code>/menu/[id]</code></td>
+<td>Static via params</td>
+<td>All standard dishes are known and mapped at build time using <code>generateStaticParams</code>.</td>
+</tr>
+<tr>
+<td><code>/cart</code></td>
+<td>Client (CSR)</td>
+<td>Relies on private user session state localized in the browser.</td>
+</tr>
+<tr>
+<td><code>/checkout</code></td>
+<td>Dynamic (SSR)</td>
+<td>Reads user session cookies and fetches real-time dynamic pricing.</td>
+</tr>
+<tr>
+<td><code>/orders/[id]</code></td>
+<td>Dynamic (SSR)</td>
+<td>Specific individual order histories that are strictly user-dependent and non-cacheable.</td>
+</tr>
+</tbody>
+</table>
+
+</body>
+</html>

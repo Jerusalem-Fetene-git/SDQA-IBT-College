@@ -1,0 +1,62 @@
+/* --- Reset & Base Styles --- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background-color: #f9f9f9; padding: 20px; }
+
+/* STEP 2: Mobile-First Menu Layout (Slide 6)
+   Base is 1 column for small screens (360px+) */
+.menu {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* --- Card Styling --- */
+.card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+
+    /* STEP 4: Add transition (Slide 11) */
+    transition: transform 300ms ease, box-shadow 300ms ease;
+}
+
+.card img { width: 100%; height: 200px; object-fit: cover; }
+.card-content { padding: 1.5rem; }
+.price { font-weight: bold; color: #d35400; margin-top: 10px; }
+
+/* STEP 4: Hover Effect (Slide 12)
+   Tasteful lift using translateY and slight scale */
+.card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 12px 20px rgba(0,0,0,0.1);
+}
+
+/* STEP 3: Media Queries for larger screens (Slide 7) */
+
+/* Tablet: 2 columns from 768px up */
+@media (min-width: 768px) {
+    .menu {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* Desktop: 3 columns from 1024px up */
+@media (min-width: 1024px) {
+    .menu {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+}
+
+/* STEP 5: Accessibility - Refuse motion if user prefers (Slide 14) */
+@media (prefers-reduced-motion: reduce) {
+    .card {
+        transition: none; /* Disable the smooth movement */
+    }
+    .card:hover {
+        transform: none; /* Disable the lift/scale */
+        border: 2px solid #d35400; /* Use a non-moving indicator instead */
+    }
+}

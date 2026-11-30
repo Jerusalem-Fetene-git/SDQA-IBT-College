@@ -1,0 +1,147 @@
+@host = http://localhost:5000
+
+### 1. [ACCEPT - 201] Valid order (Ethio Telecom 09 format, server computes totals)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 14,
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 7, "qty": 2 }
+  ]
+}
+
+### 2. [ACCEPT - 201] Valid scheduled order (Safaricom +2517 format)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 14,
+  "area": "Kazanchis",
+  "phone": "+251712345678",
+  "isScheduled": true,
+  "scheduledFor": "2026-11-23T19:30:00Z",
+  "items": [
+    { "menuItemId": 8, "qty": 1 }
+  ]
+}
+
+### 3. [ACCEPT - 200] Fetch created order by integer ID
+GET {{host}}/api/v1/orders/1
+
+### 4. [ACCEPT - 201] Create menu item with valid 2-decimal ETB amount
+POST {{host}}/api/v1/restaurants/14/menu-items
+Content-Type: application/json
+
+{
+  "name": "Doro Wat",
+  "priceEtb": 385.50
+}
+
+### 5. [REJECT 1 - 400 VALIDATION_FAILED] Data Annotations: multiple field failures reported together
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 0,
+  "area": "",
+  "phone": "0911234567",
+  "items": []
+}
+
+### 6. [REJECT 2 - 400 VALIDATION_FAILED] Custom Attribute: invalid Ethiopian mobile (not 09/07/+251)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 14,
+  "area": "Bole",
+  "phone": "0811234567",
+  "items": [
+    { "menuItemId": 7, "qty": 1 }
+  ]
+}
+
+### 7. [REJECT 3 - 400 VALIDATION_FAILED] Custom Attribute: ETB amount with more than two decimals
+POST {{host}}/api/v1/restaurants/14/menu-items
+Content-Type: application/json
+
+{
+  "name": "Beyaynetu",
+  "priceEtb": 480.505
+}
+
+### 8. [REJECT 4 - 400 VALIDATION_FAILED] Cross-field IValidatableObject: scheduled order without time
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 14,
+  "area": "Bole",
+  "phone": "+251911234567",
+  "isScheduled": true,
+  "scheduledFor": null,
+  "items": [
+    { "menuItemId": 7, "qty": 1 }
+  ]
+}
+
+### 9. [REJECT 5 - 404 RESTAURANT_NOT_FOUND] Business Rule: restaurant does not exist (Result<T>)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 999,
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 7, "qty": 1 }
+  ]
+}
+
+### 10. [REJECT 6 - 409 RESTAURANT_CLOSED] Business Rule: restaurant is closed (Result<T>)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 15,
+  "area": "Piassa",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 99, "qty": 1 }
+  ]
+}
+
+### 11. [REJECT 7 - 422 AMOUNT_INVALID] Business Rule: item belongs to another restaurant / invalid amount
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 14,
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 99, "qty": 1 }
+  ]
+}
+
+### 12. [REJECT 8 - 500 INTERNAL_ERROR] Deliberate unhandled exception: returns ProblemDetails with NO stack trace
+GET {{host}}/api/v1/diagnostics/throw
+
+### BONUS A [404] Layer 1 Route Constraint: non-int ID rejected at routing
+GET {{host}}/api/v1/orders/abc
+
+### BONUS B [400] Layer 2 Model Binding: non-integer qty rejected by JSON binder
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 14,
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 7, "qty": "two" }
+  ]
+}

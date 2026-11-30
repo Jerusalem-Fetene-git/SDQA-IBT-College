@@ -1,0 +1,6 @@
+# For the Cart state -- > use Zustand
+# For Schema Validation --> use Zod
+# Add Error Boundary to your components in App.js
+# use lazy loading
+#   Bonus
+# use Portals (modal)

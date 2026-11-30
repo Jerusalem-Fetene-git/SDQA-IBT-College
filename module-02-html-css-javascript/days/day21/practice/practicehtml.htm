@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Day 21: Storage, Forms & Regex</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; line-height: 1.6; }
+        .container { max-width: 400px; margin: auto; border: 1px solid #ccc; padding: 20px; border-radius: 8px; }
+        .error { color: red; font-weight: bold; margin-bottom: 10px; min-height: 24px; }
+        input, select, button { width: 100%; padding: 10px; margin: 10px 0; display: block; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 1. Language Preference (Section 1) -->
+        <label for="lang">Choose Language:</label>
+        <select id="lang">
+            <option value="en">English</option>
+            <option value="am">Amharic</option>
+        </select>
+
+        <hr>
+
+        <!-- 2. Signup Form (Section 3 & 4) -->
+        <h3>Sign Up</h3>
+        <div id="error" class="error"></div> <!-- Error display area -->
+
+        <form id="signup">
+            <input type="text" id="name" placeholder="Full Name">
+            <input type="text" id="phone" placeholder="Phone (09... or +251...)">
+            <button type="submit">Join</button>
+        </form>
+    </div>
+
+    <script>
+        // ==========================================
+        // SECTION 1: STORAGE & UI SELECTION
+        // ==========================================
+
+        const select = document.querySelector("#lang");
+        const form = document.querySelector("#signup");
+        const msg = document.querySelector("#error");
+        const nameInput = document.querySelector("#name"); // Added selection so code works
+        const phoneInput = document.querySelector("#phone"); // Added selection so code works
+
+        // Restore language choice from localStorage on load
+        const savedLang = localStorage.getItem("lang");
+        if (savedLang) select.value = savedLang;
+
+        // Save language choice whenever it changes
+        select.addEventListener("change", () => {
+            localStorage.setItem("lang", select.value);
+        });
+
+        // ==========================================
+        // SECTION 2 & 4: REGEX & VALIDATION
+        // ==========================================
+
+        // Ethiopian phone regex: accepts 09... or +2519...
+        const PHONE_REGEX = /^(?:\+251|0)9\d{8}$/;
+
+        function validate(name, phone) {
+            if (name.trim().length < 2) return "Please enter your full name.";
+            if (!PHONE_REGEX.test(phone)) return "Enter a valid Ethiopian phone number.";
+            return ""; // Empty string means no error
+        }
+
+        function show(text) {
+            msg.textContent = text; // Safely show error text
+        }
+
+        // ==========================================
+        // SECTION 3: FORM HANDLING & JSON STORAGE
+        // ==========================================
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault(); // Stop page reload
+
+            const name = nameInput.value;
+            const phone = phoneInput.value;
+
+            // Run Validation
+            const errorMessage = validate(name, phone);
+
+            if (errorMessage) {
+                show(errorMessage); // Show error and stop
+                return;
+            }
+
+            // SUCCESS: Clear errors and save data
+            show("");
+            const userData = { name: name.trim(), phone: phone };
+
+            // Save as JSON string in localStorage
+            localStorage.setItem("user", JSON.stringify(userData));
+
+            alert("Success! Data saved to localStorage.");
+            console.log("Saved Object:", JSON.parse(localStorage.getItem("user")));
+        });
+
+    </script>
+</body>
+</html>

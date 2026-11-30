@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency Converter - State Managed</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .converter-card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); width: 350px; }
+        h2 { text-align: center; color: #1a73e8; margin-top: 0; }
+        .field { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: #555; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        .result-box { background: #e8f0fe; padding: 15px; border-radius: 8px; text-align: center; margin-top: 20px; border: 1px solid #1a73e8; }
+        #result-text { font-size: 1.4rem; font-weight: bold; color: #1a73e8; margin: 0; }
+        .error { color: #d93025; font-size: 0.85rem; margin-top: 10px; text-align: center; display: none; }
+        .loading-text { color: #666; font-style: italic; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="converter-card">
+    <h2>Global Convert</h2>
+
+    <div class="field">
+        <label>Amount</label>
+        <input type="number" id="amount-input" placeholder="0.00" min="0">
+    </div>
+
+    <div class="field">
+        <label>From</label>
+        <select id="base-currency">
+            <option value="USD">USD - US Dollar</option>
+            <option value="EUR">EUR - Euro</option>
+            <option value="GBP">GBP - British Pound</option>
+            <option value="JPY">JPY - Japanese Yen</option>
+        </select>
+    </div>
+
+    <div class="field">
+        <label>To</label>
+        <select id="target-currency">
+            <option id="euro" value="EUR">EUR - Euro</option>
+            <option value="USD">USD - US Dollar</option>
+            <option value="GBP">GBP - British Pound</option>
+            <option value="JPY">JPY - Japanese Yen</option>
+        </select>
+    </div>
+
+    <div class="result-box">
+        <p id="result-text">0.00</p>
+    </div>
+
+    <div id="error-msg" class="error">Failed to fetch live rates.</div>
+</div>
+
+<script>
+    // 1. Application State Object (The Single Source of Truth)
+    const state = {
+        amount: 0,
+        base: localStorage.getItem('savedBase') || 'USD',
+        target: 'EUR',
+        rate: 1,
+        loading: false
+    };
+
+    // DOM Elements
+    const amountInput = document.querySelector('#amount-input');
+    const baseSelect = document.querySelector('#base-currency');
+    const targetSelect = document.querySelector('#target-currency');
+    const resultText = document.querySelector('#result-text');
+    const errorDiv = document.querySelector('#error-msg');
+   
+
+    // Initialize UI with saved state
+    baseSelect.value = state.base;
+
+    // 2. Fetch Live Data using async/await
+    async function updateRates() {
+        state.loading = true;
+        renderUI(); // Show loading state
+
+        try {
+            const response = await fetch(`https://open.er-api.com/v6/latest/${state.base}`);
+            if (!response.ok) throw new Error();
+
+            const data = await response.json();
+
+            // Update state with new rate
+            state.rate = data.rates[state.target];
+            errorDiv.style.display = 'none';
+        } catch (err) {
+            errorDiv.style.display = 'block';
+        } finally {
+            state.loading = false;
+            renderUI();
+        }
+    }
+
+    // 3. Rendering the UI dynamically based on the state
+    function renderUI() {
+        if (state.loading) {
+            resultText.innerHTML = '<span class="loading-text">Updating rates...</span>';
+            return;
+        }
+
+        const converted = (state.amount * state.rate).toFixed(2);
+        resultText.textContent = `${converted} ${state.target}`;
+    }
+
+    // 4. Event Listeners (Handling User Interaction)
+    amountInput.addEventListener('input', (e) => {
+        state.amount = e.target.value || 0;
+        renderUI();
+    });
+
+    baseSelect.addEventListener('change', (e) => {
+        state.base = e.target.value;
+        localStorage.setItem('savedBase', state.base); // Save preference
+        updateRates();
+    });
+
+    targetSelect.addEventListener('change', (e) => {
+        state.target = e.target.value;
+        updateRates();
+    });
+
+    // Initial fetch
+    updateRates();
+</script>
+
+</body>
+</html>

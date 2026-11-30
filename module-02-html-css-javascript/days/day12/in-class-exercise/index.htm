@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- SEO Essentials (Page 21) -->
+    <title>Habesha Eatery | Authentic Ethiopian Dining in Bole, Addis</title>
+    <meta name="description" content="Experience the finest Doro Wat and traditional coffee at Habesha Eatery in Bole. Reserve your table online and view our traditional menu.">
+
+    <!-- Social Previews (Page 22) -->
+    <meta property="og:title" content="Habesha Eatery - Traditional Dining">
+    <meta property="og:description" content="Authentic Ethiopian dining in the heart of Bole. Reserve a table today.">
+    <meta property="og:image" content="assets/hero-preview.jpg">
+
+    <style>
+        /* Minimal layout styles to ensure readability (Page 28 mentions starter/style.css) */
+        body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 20px; color: #333; }
+        section { padding: 40px 0; border-bottom: 1px solid #eee; }
+        form div { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input { padding: 8px; width: 100%; max-width: 300px; border: 1px solid #ccc; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th[scope="col"] { background-color: #f8f8f8; }
+        .hero-img { width: 100%; height: auto; border-radius: 8px; }
+        iframe { width: 100%; height: 300px; border: 0; margin-top: 20px; border-radius: 8px; }
+        footer { padding: 20px 0; font-size: 0.9em; color: #666; }
+        /* Skip to content for accessibility (Page 19) */
+        .skip-link { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+        .skip-link:focus { position: static; width: auto; height: auto; }
+    </style>
+</head>
+<body>
+
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- PAGE STRUCTURE (Page 24): Header -->
+    <header>
+        <img src="assets/habesha_maed.jfif" alt="Habesha Eatery Logo" width="850" height=300>
+        <nav>
+            <ul>
+                <li><a href="#hero">Home</a></li>
+                <li><a href="#reserve">Reservations</a></li>
+                <li><a href="#menu">Menu & Location</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main id="main-content">
+
+        <!-- Ordered Heading Outline: H1 (Page 21) -->
+        <h1>Welcome to Habesha Eatery</h1>
+
+        <!-- SECTION 1: Hero Image (Page 13, 24) -->
+        <section id="hero">
+            <figure>
+                <img src="assets/habesha.jfif"
+                     alt="A traditional Ethiopian Mesob spread with Doro Wat, Tibs, and fresh Injera"
+                     class="hero-img"
+                     width="600"
+                     height="250"
+                     loading="lazy">
+                <figcaption>Experience authentic flavors in the heart of Bole.</figcaption>
+            </figure>
+        </section>
+
+        <!-- SECTION 2: Reservation Form (Page 6, 8, 9, 28) -->
+        <section id="reserve">
+            <h2>Table Reservation</h2>
+            <form action="/reserve" method="post">
+                <fieldset>
+                    <legend>Your Details</legend>
+
+                    <div>
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" name="name" required placeholder="Almaz Bekele">
+                    </div>
+
+                    <div>
+                        <!-- Pattern for 09xxxxxxxx as required (Page 28) -->
+                        <label for="phone">Phone Number (09xxxxxxxx)</label>
+                        <input type="tel" id="phone" name="phone"
+                               pattern="09[0-9]{8}"
+                               required
+                               title="Format: 0911223344"
+                               aria-describedby="phone-hint">
+                        <small id="phone-hint">Format: 10 digits starting with 09</small>
+                    </div>
+
+                    <div>
+                        <!-- Range 1-20 as required (Page 28) -->
+                        <label for="guests">Number of Guests (1–20)</label>
+                        <input type="number" id="guests" name="guests"
+                               min="1" max="20" required>
+                    </div>
+
+                    <div>
+                        <label for="date">Reservation Date</label>
+                        <input type="date" id="date" name="date" required>
+                    </div>
+
+                    <button type="submit">Reserve Table</button>
+                </fieldset>
+            </form>
+        </section>
+
+        <!-- SECTION 3: Menu Table + Map (Page 11, 12, 14, 28) -->
+        <section id="menu">
+            <h2>Our Menu & Location</h2>
+
+            <table>
+                <caption>Daily Specials and Main Dishes</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Category</th>
+                        <th scope="col">Dish</th>
+                        <th scope="col">Price (ETB)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row" rowspan="2">Main Dishes</th>
+                        <td>Doro Wat (Traditional Chicken Stew)</td>
+                        <td>320 ETB</td>
+                    </tr>
+                    <tr>
+                        <td>Tibs (Sautéed Meat)</td>
+                        <td>280 ETB</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Combos</th>
+                        <td>Beyaynetu (Vegetarian Platter)</td>
+                        <td>250 ETB</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Embedded Map (Page 14) -->
+            <div class="map-container">
+                <h3>Find Us in Bole</h3>
+                <iframe
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3940.6!2d38.7!3d9.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zOcKwMDAnMDAuMCJOIDM4wrA0MicwMC4wIkU!5e0!3m2!1sen!2set!4v123456789"
+                    title="Map to Habesha Eatery, Bole"
+                    loading="lazy"
+                    sandbox="allow-scripts allow-same-origin">
+                </iframe>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PAGE STRUCTURE: Footer (Page 24) -->
+    <footer>
+        <p><strong>Address:</strong> Bole Road, Next to Cameroon St, Addis Ababa, Ethiopia</p>
+        <p><strong>Hours:</strong> Mon–Sun: 10:00 AM – 11:00 PM</p>
+        <p>&copy; 2024 Habesha Eatery. Built for IBT College CodeOps.</p>
+    </footer>
+
+</body>
+</html>

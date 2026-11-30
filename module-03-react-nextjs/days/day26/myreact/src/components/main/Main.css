@@ -1,0 +1,20 @@
+.main-container {
+  display: grid;
+  grid-template-columns: 250px 1fr; /* Sidebar fixed, content expands */
+  min-height: 80vh;
+  gap: 20px;
+  padding: 20px;
+}
+
+.category-title {
+  margin-bottom: 20px;
+  color: #333;
+  border-bottom: 2px solid #f4ce14;
+  display: inline-block;
+}
+
+@media (max-width: 768px) {
+  .main-container {
+    grid-template-columns: 1fr; /* Stack on mobile */
+  }
+}

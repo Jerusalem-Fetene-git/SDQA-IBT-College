@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Day 20: Async & APIs Demo</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background-color: #f4f4f9; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        #dishes { list-style: none; padding: 0; }
+        li { background: #fff; margin: 10px 0; padding: 15px; border-left: 5px solid #007bff; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .loading { font-style: italic; color: #666; animation: blink 1s infinite; }
+        .error { color: #d9534f; background: #fdf7f7; padding: 10px; border-radius: 4px; border: 1px solid #d9534f; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Menu Items</h1>
+
+        <!-- Refresh button (from Page 28 Exercise) -->
+        <button onclick="load()">Refresh Menu</button>
+
+        <!-- Target list for rendering (from Page 23) -->
+        <ul id="dishes"></ul>
+    </div>
+
+    <script>
+        // ================================================================
+        // SECTION 1: ASYNC BASICS (Slide 6-7)
+        // ================================================================
+
+        // Example of a callback function (Slide 7)
+        function getOrder(id, callback) {
+            setTimeout(() => {
+                callback({ id: id, total: 240 }); // ETB
+            }, 1000);
+        }
+
+        // ================================================================
+        // SECTION 4: FETCH & RENDER LOGIC (Slide 22-23)
+        // ================================================================
+
+        // Target the UI element where items will be listed
+        const list = document.querySelector("#dishes");
+
+        /**
+         * Step 1: Fetch data from the API (Slide 22)
+         */
+        async function getDishes() {
+            // Using a real public API for testing (JSONPlaceholder posts)
+            const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=5");
+
+            // Check res.ok: fetch only rejects on network failure, not 404/500 (Slide 22)
+            if (!res.ok) {
+                // Manually throw error so the 'catch' block can see it
+                throw new Error("HTTP Error: " + res.status);
+            }
+
+            // Wait for the response body to parse into a JS array (Slide 21)
+            const dishes = await res.json();
+            return dishes;
+        }
+
+        /**
+         * Step 2: Render data to the page (Slide 23)
+         */
+        async function load() {
+            // State 1: Show Loading message (Slide 23)
+            list.innerHTML = "<p class='loading'>Loading menu items...</p>";
+
+            try {
+                // State 2: Success - Wait for the data
+                const dishes = await getDishes();
+
+                // Clear the loading message
+                list.innerHTML = "";
+
+                // Use .forEach to loop through results and build the DOM (Slide 23)
+                dishes.forEach(d => {
+                    // Create a new list item (li)
+                    const li = document.createElement("li");
+
+                    // Fill with data (using .title from the real API used above)
+                    // We map the API's 'title' to the slide's 'name' property
+                    li.textContent = `${d.title} — 250 ETB`;
+
+                    // Append to the parent <ul>
+                    list.append(li);
+                });
+
+            } catch (err) {
+                // State 3: Error - Handle failures gracefully (Slide 23)
+                list.innerHTML = `<p class="error">Could not load dishes. Error: ${err.message}</p>`;
+                console.error("Fetch failure:", err);
+            } finally {
+                // Slide 17 & 26: finally runs regardless of success or failure
+                console.log("Fetch attempt finished.");
+            }
+        }
+
+        // Run the main load function when the page first opens
+        load();
+
+        // ================================================================
+        // CONSOLE EXAMPLES (Section 2: Promises)
+        // ================================================================
+
+        // Testing Slide 6 logic in the background
+        console.log("1 — Take order");
+        setTimeout(() => console.log("3 — Food ready"), 2000);
+        console.log("2 — Serve next customer");
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.product{
+    background-color: green;
+    justify-items: center;
+    grid-template-columns: repeat(4, 1fr );
+    padding: 10px;
+}

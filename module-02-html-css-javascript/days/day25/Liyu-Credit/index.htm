@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liyu-Credit | Ethiopian Informal Credit Registry</title>
+    <link rel="stylesheet" href="style.css" type="text/css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Liyu-Credit</h1>
+            <p>Decentralized Trust & Credit Scoring</p>
+            <input type="text" id="search-input" placeholder="Search borrowers by name..." aria-label="Search borrowers">
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Dashboard Section -->
+        <section id="registry-section" aria-label="Borrower Registry">
+            <div class="section-header">
+                <h2>Verified Borrowers</h2>
+                <p id="loading-status"></p>
+            </div>
+            <div id="borrower-grid" class="grid">
+                <!-- JS will inject cards here -->
+            </div>
+        </section>
+
+        <!-- Sidebar: Watchlist & Risk Assessment -->
+        <aside id="sidebar">
+            <section id="watchlist-section">
+                <h3>Priority Monitoring</h3>
+                <ul id="watchlist-items">
+                    <!-- JS will inject items here -->
+                </ul>
+                <div id="total-exposure" class="total-box"></div>
+            </section>
+
+            <section id="registration-section">
+                <h3>Register New Loan</h3>
+                <form id="loan-form" novalidate>
+                    <label>Borrower Name
+                        <input type="text" id="form-name" required>
+                    </label>
+                    <label>Phone (TeleBirr)
+                        <input type="text" id="form-phone" placeholder="09xxxxxxxx">
+                    </label>
+                    <label>Loan Amount (ETB)
+                        <input type="number" id="form-amount" required>
+                    </label>
+                    <p id="form-error" class="error-msg" aria-live="polite"></p>
+                    <button type="submit" class="btn-primary">Calculate & Register</button>
+                </form>
+            </section>
+        </aside>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Liyu-Credit Ethiopia | Built for IBT CodeOps Capstone</p>
+    </footer>
+        <script src="app.js"></script>
+</body>
+</html>

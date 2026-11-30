@@ -1,0 +1,6 @@
+Paracetamol,50
+Amoxicillin,8
+Insulin,5
+Vitamin-C,25
+Hand-Sanitizer,3
+glucose,34

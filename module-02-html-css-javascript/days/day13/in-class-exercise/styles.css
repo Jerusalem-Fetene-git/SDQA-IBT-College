@@ -1,0 +1,77 @@
+/* STEP 4: Use var() for every colour — no raw hex in the card rules */
+:root {
+    --brand: #0A1F3D;    /* Navy */
+    --gold: #D4A027;     /* Gold accent */
+    --space: 16px;       /* Standard spacing */
+    --gray-light: #E2E8F0;
+    --gray-zebra: #F7FAFC;
+    --text-main: #1A2433;
+}
+
+/* STEP 1: Add box-sizing: border-box to the global reset (Slide 12) */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* STEP 2: Set a base font-family and line-height on body (Slide 16) */
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.5;
+    color: var(--text-main);
+    padding: 40px;
+    background-color: #f0f0f0; /* Page background */
+}
+
+/* STEP 3: Give the card padding, a border, and a gold top accent */
+.menu-card {
+    width: 320px;
+    padding: var(--space);
+    background-color: white;
+    border: 1px solid var(--gray-light);
+    border-top: 3px solid var(--gold); /* Gold top accent */
+    border-radius: 4px;
+    transition: border-color 0.3s ease; /* Smooth transition for hover */
+}
+
+/* STEP 5: Add a :hover state (Slide 22) */
+.menu-card:hover {
+    border-color: var(--gold);
+    cursor: pointer;
+}
+
+.menu-card h3 {
+    color: var(--brand);
+    margin-bottom: 8px;
+}
+
+/* STEP 6: Add a ::before that prefixes the price with "ETB " (Slide 23) */
+.price {
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--brand);
+    margin: 12px 0;
+}
+
+.price::before {
+    content: "ETB ";
+    color: #2E8B57; /* Green for currency as seen in Slide 23 */
+    font-size: 0.9rem;
+}
+
+/* STEP 7: Zebra-stripe the ingredient list with :nth-child(even) (Slide 22) */
+.ingredient-list {
+    list-style: none;
+    margin-top: 12px;
+    border-top: 1px solid var(--gray-light);
+}
+
+.ingredient-list li {
+    padding: 8px;
+    font-size: 0.9rem;
+}
+
+.ingredient-list li:nth-child(even) {
+    background-color: var(--gray-zebra);
+}

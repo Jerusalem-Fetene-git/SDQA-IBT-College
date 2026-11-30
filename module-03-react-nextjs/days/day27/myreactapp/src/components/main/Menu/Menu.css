@@ -1,0 +1,14 @@
+/* src/components/main/Menu/Menu.css */
+.dish-grid {
+    display: grid;
+    /* Automatically adjusts column count based on card size (280px min) */
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+}
+.menu-grid {
+    display: grid;
+    /* This creates as many columns as fit, at least 250px wide each */
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 20px;
+}

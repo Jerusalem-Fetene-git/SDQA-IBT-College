@@ -1,0 +1,37 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+  <title>Untitled</title>
+</head>
+
+<body>
+  <script>
+  // food order  in synchronisation
+  document.write("customer 1 orders food.");
+
+
+  function orderFood(callback){
+   document.write("order start...");
+   /*document.write("food is ready");
+   document.write("waiter 1 serves food to customer 1")*/
+   setTimeout(()=> {
+       document.write("food is ready");
+      callback();
+   },
+   2000)
+   const order = new Promise((resolve, reject) => {
+   const ok = true;
+   if (ok) resolve({ id: 7, total: 240 });
+    else reject(new Error("kitchen closed"));
+});
+  }
+  orderFood((=>{
+      document.write("Food is ready from kitchen waiter 1 server the food for customer 1");
+  }));
+  document.write("customer 2 orders food");
+  </script>
+</body>
+
+</html>

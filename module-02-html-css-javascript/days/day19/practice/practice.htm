@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Day 19: Addis Market List</title>
+    <style>
+        /* BASIC LAYOUT & STYLING */
+        body { font-family: sans-serif; padding: 40px; background-color: #f8f9fa; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        /* FORM STYLING (Slide 21) */
+        #add-form { display: flex; gap: 10px; margin-bottom: 20px; }
+        #name { flex-grow: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button[type="submit"] { background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+
+        /* LIST STYLING (Slide 23) */
+        #list { list-style: none; padding: 0; }
+        li {
+            background: #fff; border-bottom: 1px solid #eee; padding: 10px;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+
+        /* BOUGHT STATE (Slide 23 & 28) */
+        .done { text-decoration: line-through; color: #888; background-color: #fdfdfd; }
+
+        /* DELETE BUTTON (Slide 23) */
+        .del { background: #dc3545; color: white; border: none; border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+
+        #count { font-weight: bold; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- PROJECT STRUCTURE (Slide 21) -->
+        <h1>Addis Market List</h1>
+
+        <form id="add-form">
+            <input id="name" placeholder="e.g. Teff" />
+            <button type="submit">Add</button>
+        </form>
+
+        <p id="count">0 items</p>
+        <ul id="list"></ul>
+    </div>
+
+    <script>
+        // ==========================================
+        // STATE: THE SOURCE OF TRUTH (Slide 22)
+        // ==========================================
+
+        // Initialize an empty array to hold the shopping list items
+        let items = [];
+
+        // ==========================================
+        // SELECTORS (Slide 21 & 22)
+        // ==========================================
+
+        const form = document.querySelector("#add-form"); // The form used to add items
+        const nameIn = document.querySelector("#name"); // The text input for the item name
+        const list = document.querySelector("#list"); // The <ul> where items are rendered
+        const count = document.querySelector("#count"); // The paragraph showing the item count
+
+        // ==========================================
+        // ADDING ITEMS (Slide 22)
+        // ==========================================
+
+        form.addEventListener("submit", (e) => {
+            // Prevent the browser from refreshing the page (Slide 19)
+            e.preventDefault();
+            // Read the input value and remove extra whitespace
+            const name = nameIn.value.trim();
+            // Basic validation: stop if the input is empty
+            if (!name) return;
+            // Add a new object to our data array with a unique ID and status
+            items.push({ id: Date.now(), name: name, done: false });
+            // Clear the input field for the next item
+            nameIn.value = "";
+            // Re-render the UI to match the new data
+            render();
+        });
+
+        // ==========================================
+        // DELEGATION: TOGGLE & REMOVE (Slide 23)
+        // ==========================================
+
+        // Attach ONE listener to the parent list (Event Delegation)
+        list.addEventListener("click", (e) => {
+            // Find the closest <li> row that was clicked
+            const li = e.target.closest("li");
+            // Stop if the click wasn't inside an item
+            if (!li) return;
+            // Convert the string ID from the dataset back into a number
+            const id = Number(li.dataset.id);
+
+            // If the user clicked the red delete button
+            if (e.target.matches(".del")) {
+                // Filter the array to remove the item with that ID
+                items = items.filter(i => i.id !== id);
+            } else {
+                // Otherwise, the user clicked the row to toggle its "bought" status
+                const item = items.find(i => i.id === id);
+                // Flip the boolean value of 'done'
+                item.done = !item.done;
+            }
+            // Update the screen
+            render();
+        });
+
+        // ==========================================
+        // RENDER: DATA -> DOM (Slide 14 & 23)
+        // ==========================================
+
+        function render() {
+            // Clear the existing HTML inside the list (Re-render pattern)
+            list.innerHTML = "";
+
+            // Loop through every item in our data array
+            items.forEach(it => {
+                // 1. Create the list item element
+                const li = document.createElement("li");
+                // 2. Fill it with content and the unique ID
+                li.textContent = it.name;
+                li.dataset.id = it.id;
+                // 3. Add the "done" class if the item is marked as bought
+                if (it.done) li.classList.add("done");
+
+                // 4. Create the delete button
+                const x = document.createElement("button");
+                x.textContent = "×";
+                x.className = "del";
+
+                // 5. Build the element tree and put it on the page
+                li.append(x);
+                list.append(li);
+            });
+
+            // Update the running count of items (Slide 23)
+            count.textContent = items.length + " items";
+        }
+
+    </script>
+</body>
+</html>

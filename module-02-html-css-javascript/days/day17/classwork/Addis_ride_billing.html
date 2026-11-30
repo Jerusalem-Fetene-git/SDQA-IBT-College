@@ -1,0 +1,132 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+  <title># Day 17 Practice Assignment: Addis Ride Billing System</title>
+</head>
+
+<body>
+
+
+
+             <script>
+             // This is the completed ride.js file based on
+             // the requirements in your assignment screenshots.
+             //  I have followed the instructions for arrow functions,
+             // closures, and higher-order functions carefully.
+             'use strict';
+
+// --- PART 1: Function Basics (Arrows, Defaults, Rest) ---
+
+/**
+ * 1. Sums any number of trip distances using the rest parameter.
+ */
+ // the implementation in rest
+const sumDistances = (...distances) => {
+    return distances.reduce((total, distance) => total + distance, 0);
+};
+
+/**
+ * 2. Calculates base fare with a default rate of 15 ETB per km.
+ */
+ // default paramaeter if any paramaeter is assigned
+const calculateBaseFare = (totalDistance, ratePerKm = 15) => {
+    return totalDistance * ratePerKm;
+};
+
+/**
+ * 3. Formats the numeric amount into a string with 2 decimal places and " ETB".
+ */
+const formatCurrency = (amount) => {
+    return `${amount.toFixed(2)} ETB`;
+};
+
+
+// --- PART 2: Higher-Order Functions (Factories) ---
+
+/**
+ * Creates a function that applies a specific surge multiplier to a base fare.
+ */
+function makeSurgeMultiplier(surgeRate) {
+    return (baseFare) => {
+        return baseFare * surgeRate;
+    };
+}
+
+
+// --- PART 3: Closures (Private State) ---
+
+/**
+ * Creates a tracker object that maintains a private count of trips.
+ */
+function makeDriverTracker() {
+    // Private variable - cannot be accessed directly from outside
+    let tripsCompleted = 0;
+
+    return {
+        recordTrip: () => {
+            tripsCompleted++;
+        },
+        getTrips: () => {
+            return tripsCompleted;
+        }
+    };
+}
+
+
+// --- PART 4: Composition & Callbacks (Putting It All Together) ---
+
+/**
+ * Orchestrates the billing process and invokes a callback with the final receipt.
+ */
+function generateReceipt(distances, surgeFn, tracker, callback) {
+    // 1. Record the trip (increment private counter)
+    tracker.recordTrip();
+
+    // 2. Sum the distances (using spread operator to pass array into rest param)
+    const totalDist = sumDistances(...distances);
+
+    // 3. Calculate base fare (using the default rate defined in Part 1)
+    const baseFare = calculateBaseFare(totalDist);
+
+    // 4. Apply surge pricing
+    const finalFare = surgeFn(baseFare);
+
+    // 5. Format to ETB string
+    const formattedFare = formatCurrency(finalFare);
+
+    // 6. Create message string using template literals
+    const tripNumber = tracker.getTrips();
+    const message = `Trip #${tripNumber}: Total Fare is ${formattedFare}.`;
+
+    // 7. Invoke the callback with the message
+    callback(message);
+}
+
+
+// --- TESTING THE CODE ---
+
+// 1. Setup our driver tracker and pricing tiers
+const tayesTracker = makeDriverTracker();
+const standardPricing = makeSurgeMultiplier(1.0); // No surge
+const rushHourPricing = makeSurgeMultiplier(1.5); // 50% surge
+
+// 2. A simple callback function for logging
+const printToConsole = (message) => console.log(message);
+
+// 3. Process Ride 1 (Standard pricing)
+// A passenger goes 2km, stops, then goes another 3km (Total 5km)
+// 5km * 15 ETB = 75.00 ETB
+generateReceipt([2, 3], standardPricing, tayesTracker, printToConsole);
+// Expected Output: "Trip #1: Total Fare is 75.00 ETB."
+
+// 4. Process Ride 2 (Rush Hour pricing)
+// A passenger goes 10km
+// (10km * 15 ETB) * 1.5 surge = 225.00 ETB
+generateReceipt([10], rushHourPricing, tayesTracker, printToConsole);
+// Expected Output: "Trip #2: Total Fare is 225.00 ETB."
+</script>
+</body>
+
+</html>

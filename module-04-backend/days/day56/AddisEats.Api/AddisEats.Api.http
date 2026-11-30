@@ -1,0 +1,49 @@
+@host = http://localhost:5217
+
+### All restaurants (paged envelope)
+GET {{host}}/api/v1/restaurants
+
+### Filter by single area and page
+GET {{host}}/api/v1/restaurants?area=Bole&page=1&limit=5
+
+### Filter across multiple areas at once
+GET {{host}}/api/v1/restaurants?areas=Bole&areas=Piassa
+
+### Filter by maximum delivery fee
+GET {{host}}/api/v1/restaurants?maxFeeEtb=55
+
+### Single restaurant (200 OK)
+GET {{host}}/api/v1/restaurants/1
+
+### Missing restaurant (404 Not Found)
+GET {{host}}/api/v1/restaurants/9999
+
+### Deliberate failed :int route constraint on restaurants (404 Not Found)
+GET {{host}}/api/v1/restaurants/abc
+
+### Place a new order without deliveryNote (201 Created + Location header; null omitted)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "area": "Bole",
+  "qty": 2
+}
+
+### Place a new order with deliveryNote (201 Created + Location header)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 2,
+  "area": "Kazanchis",
+  "qty": 1,
+  "deliveryNote": "Call upon arrival"
+}
+
+### Get order by id (200 OK; enum serialized as "Placed")
+GET {{host}}/api/v1/orders/1
+
+### Deliberate failed :int route constraint on orders (404 Not Found)
+GET {{host}}/api/v1/orders/abc

@@ -1,0 +1,147 @@
+<!--Building "Habesha Eatery" reservation page-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Requirement: Unique title and meta description (Slide 30/36) -->
+    <title>Habesha Eatery | Authentic Ethiopian Dining & Reservations</title>
+    <meta name="description" content="Experience the finest Ethiopian cuisine in Addis Ababa. Book your table online to enjoy our signature Doro Wat and traditional hospitality.">
+
+    <!-- Assuming styles.css is provided in the root as per exercise instructions -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Requirement: Semantic Landmarks - Header & Nav (Slide 25/36) -->
+    <header>
+        <!-- Requirement: Single h1 (Slide 36) -->
+        <h1>Habesha Eatery</h1>
+        <nav>
+            <ul>
+                <li><a href="#menu">Our Menu</a></li>
+                <li><a href="#reservation">Book a Table</a></li>
+                <li><a href="#location">Find Us</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Requirement: Media Block (Slide 20/23/36) -->
+        <section id="featured-dish" aria-labelledby="dish-title">
+            <h2 id="dish-title">Our Signature Dish</h2>
+            <figure>
+                <!-- Requirement: Image with real alt text and loading="lazy" -->
+                <img src="assets/doro wat.jfif"
+                     alt="Spicy Doro Wat chicken stew served with hard-boiled eggs on a large piece of sourdough injera"
+                     width="400" height="350"
+                     loading="lazy">
+                <figcaption>Experience the rich, spicy flavors of our traditional Doro Wat.</figcaption>
+            </figure>
+        </section>
+
+        <!-- Requirement: Menu Table (Slide 15/16/36) -->
+        <section id="menu">
+            <h2>Traditional Menu</h2>
+            <table border>
+                <!-- Requirement: Table Caption -->
+                <caption>Authentic Ethiopian Platters and Prices</caption>
+                <thead>
+                    <tr>
+                        <!-- Requirement: Column scope headers -->
+                        <th scope="col">Dish</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Price (ETB)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">Doro Wat</th>
+                        <td>Spicy chicken stew with boiled egg</td>
+                        <td>450.00</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Beyaynetu</th>
+                        <td>Vegetarian platter with various lentils and veggies</td>
+                        <td>380.00</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Kitfo</th>
+                        <td>Minced beef seasoned with mitmita and niter kibbeh</td>
+                        <td>520.00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Requirement: Reservation Form (Slide 6/10/13/36) -->
+        <section id="reservation">
+            <h2>Make a Reservation</h2>
+            <form action="/submit-reservation" method="post">
+                <!-- Requirement: Fieldset grouping (Slide 8/13) -->
+                <fieldset>
+                    <legend>Booking Details</legend>
+
+                    <!-- Requirement: Every field labelled and validated -->
+                    <div class="form-group">
+                        <label for="full-name">Full Name</label>
+                        <input type="text" id="full-name" name="customer_name" required autocomplete="name">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" name="customer_email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tel">Phone Number</label>
+                        <!-- Requirement: type="tel" for correct keyboard (Slide 7) -->
+                        <input type="tel" id="tel" name="customer_phone" required
+                               pattern="[0-9]{10,13}" title="Please enter a valid phone number (10-13 digits)">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date">Reservation Date</label>
+                        <input type="date" id="date" name="res_date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="party-size">Party Size</label>
+                        <!-- Requirement: number type with min validation -->
+                        <input type="number" id="party-size" name="party_size" min="1" max="20" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="requests">Special Requests</label>
+                        <!-- Requirement: special-requests textarea -->
+                        <textarea id="requests" name="special_requests" rows="4"
+                                  placeholder="Allergies, seating preferences, etc."></textarea>
+                    </div>
+                </fieldset>
+
+                <button type="submit">Confirm Reservation</button>
+            </form>
+        </section>
+
+        <!-- Requirement: Map Iframe (Slide 22/36) -->
+        <section id="location">
+            <h2>Our Location</h2>
+            <!-- Requirement: Iframe with title, lazy loading, and sandbox -->
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3940.5!2d38.7!"
+                    title="Map showing Habesha Eatery in Bole, Addis Ababa"
+                    width="600" height="450"
+                    style="border:0;"
+                    allowfullscreen=""
+                    loading="lazy"
+                    sandbox="allow-scripts allow-same-origin"></iframe>
+        </section>
+    </main>
+
+    <!-- Requirement: Semantic Landmark - Footer (Slide 25/36) -->
+    <footer>
+        <p>&copy; 2024 Habesha Eatery. All rights reserved.</p>
+        <p>Bole Road, Addis Ababa, Ethiopia.</p>
+    </footer>
+
+</body>
+</html>

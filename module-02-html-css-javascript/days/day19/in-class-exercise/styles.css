@@ -1,0 +1,29 @@
+/*The most important part here is the .done class, which handles the visual state of a "bought" item.   */
+body { font-family: sans-serif; padding: 20px; max-width: 400px; }
+form { margin-bottom: 20px; }
+input { padding: 8px; }
+button { padding: 8px; cursor: pointer; }
+
+ul { list-style: none; padding: 0; }
+li {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+}
+
+/* Requirement: Style bought state with a class */
+.done {
+    text-decoration: line-through;
+    color: #888;
+    background-color: #f9f9f9;
+}
+
+.del {
+    background: #ff4444;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    padding: 2px 8px;
+}

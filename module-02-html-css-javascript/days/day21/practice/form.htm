@@ -1,0 +1,40 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+  <title>Untitled</title>
+  <script src="form_validate.js"></script>
+</head>
+
+<body>
+   <form id="myForm">
+  <div>
+    <label>Name (Alphabet only):</label><br>
+    <input type="text" id="name">
+    <span id="nameError" style="color:red"></span>
+  </div>
+
+  <div>
+    <label>Password (Min 8 chars, 1 digit, 1 special):</label><br>
+    <input type="password" id="password">
+    <span id="passwordError" style="color:red"></span>
+  </div>
+
+  <div>
+    <label>Country Code (e.g., +1 or 91):</label><br>
+    <input type="text" id="countryCode">
+    <span id="codeError" style="color:red"></span>
+  </div>
+
+  <div>
+    <label>Phone Number (7-10 digits):</label><br>
+    <input type="text" id="phone">
+    <span id="phoneError" style="color:red"></span>
+  </div>
+
+  <button type="submit">Validate Form</button>
+</form>
+</body>
+
+</html>

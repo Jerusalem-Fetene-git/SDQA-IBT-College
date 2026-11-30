@@ -1,0 +1,14 @@
+Redux --- pprevious version
+Redux toolkit --- latest  -> for large scale projects
+Zustand -- for small functions
+   - instsalll as -> npm i zustand
+
+
+   context -- > global state
+      using the context all the wrapped  will be re-render
+       
+
+   state  ---> local state for individual components or functions 
+          - all the wrapped components wiil not be affected for rendering if one components state is updated
+             e.g., zustand, Redux
+             the component and the state are different files

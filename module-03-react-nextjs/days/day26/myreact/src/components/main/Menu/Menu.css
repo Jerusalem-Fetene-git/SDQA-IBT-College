@@ -1,0 +1,6 @@
+.menu-grid {
+  display: grid;
+  /* Responsive grid: items are at least 250px wide */
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 25px;
+}

@@ -1,0 +1,48 @@
+.dish-card {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  transition: transform 0.2s;
+  border: 1px solid #eee;
+}
+
+.dish-card:hover {
+  transform: translateY(-5px);
+}
+
+.spicy-tag {
+  font-size: 0.7rem;
+  background: #ffebee;
+  color: #d32f2f;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.category-tag {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 10px 0;
+}
+
+.dish-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 15px;
+}
+
+.price {
+  font-weight: bold;
+  font-size: 1.2rem;
+  color: #2e7d32;
+}
+
+.add-btn {
+  background: #f4ce14;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}

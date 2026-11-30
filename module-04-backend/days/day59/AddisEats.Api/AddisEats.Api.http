@@ -1,0 +1,36 @@
+### =====================================================================
+### DAY 59 — MIDDLEWARE & ACTION FILTER TESTS
+### =====================================================================
+
+### D59-1. Incoming X-Correlation-Id is echoed back and attached to all logs
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+X-Correlation-Id: req-bole-2026-001
+
+{
+  "restaurantId": 14,
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    { "menuItemId": 7, "qty": 2 }
+  ]
+}
+
+### D59-2. Missing X-Correlation-Id generates a new 32-char ID and returns it in response headers
+GET {{host}}/api/v1/orders/1
+
+### D59-3. Slow request (> 1000ms) logs at Warning level with CorrelationId
+GET {{host}}/api/v1/diagnostics/slow
+X-Correlation-Id: req-slow-test-999
+
+### D59-4. /admin branch WITHOUT X-Api-Key short-circuits with 401
+GET {{host}}/admin/metrics
+X-Correlation-Id: req-admin-no-key
+
+### D59-5. /admin branch WITH X-Api-Key succeeds with 200
+GET {{host}}/admin/metrics
+X-Api-Key: addis-secret-key
+X-Correlation-Id: req-admin-ok
+
+### D59-6. Normal API route does NOT require X-Api-Key (ApiKeyMiddleware is isolated to /admin)
+GET {{host}}/api/v1/orders/1

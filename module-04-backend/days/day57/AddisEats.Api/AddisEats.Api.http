@@ -1,0 +1,53 @@
+@host = http://localhost:5217
+
+### Restaurants: sorted descending by deliveryFeeEtb
+GET {{host}}/api/v1/restaurants?sort=-deliveryFeeEtb&page=1&limit=5
+
+### Restaurants: invalid sort value -> 400 ValidationProblem
+GET {{host}}/api/v1/restaurants?sort=ownerPhone
+
+### Restaurants: filter with zero matches -> 200 OK with empty data array (NOT 404)
+GET {{host}}/api/v1/restaurants?area=Adama
+
+### Restaurant menu: existing restaurant with items -> 200 OK
+GET {{host}}/api/v1/restaurants/1/menu
+
+### Restaurant menu: existing restaurant with empty menu -> 200 OK []
+GET {{host}}/api/v1/restaurants/12/menu
+
+### Restaurant menu: missing restaurant -> 404 Not Found
+GET {{host}}/api/v1/restaurants/9999/menu
+
+### Deliberate failed route constraint -> 404 Not Found
+GET {{host}}/api/v1/restaurants/abc
+
+### Orders: create valid order -> 201 Created + Location header
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "area": "Bole",
+  "qty": 2
+}
+
+### Orders: invalid qty -> 422 Unprocessable Entity (AMOUNT_INVALID)
+POST {{host}}/api/v1/orders
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "area": "Bole",
+  "qty": 0
+}
+
+### Orders: update status -> 200 OK
+PATCH {{host}}/api/v1/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "Delivered"
+}
+
+### Orders: cancel delivered order -> 409 Conflict (ORDER_ALREADY_DELIVERED)
+DELETE {{host}}/api/v1/orders/1

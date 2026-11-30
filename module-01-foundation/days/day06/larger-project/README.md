@@ -1,0 +1,2 @@
+##### This version applies the Single Responsibility Principle (splitting logic from alerts), the ##### Singleton Pattern (shared configuration), the Factory Pattern (centralized creation), and the ##### Observer Pattern (decoupled notifications).
+![alt text](image.png)

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 2 Final: Data-Driven App</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="container">
+            <h1>User Directory</h1>
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" placeholder="Search by name or email...">
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Loading Spinner -->
+        <div id="loader" class="loader"></div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-msg hidden">
+            Failed to load data. Please try again later.
+        </div>
+
+        <!-- Data Grid -->
+        <section id="userGrid" class="user-grid">
+            <!-- Cards will be injected here by JavaScript -->
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

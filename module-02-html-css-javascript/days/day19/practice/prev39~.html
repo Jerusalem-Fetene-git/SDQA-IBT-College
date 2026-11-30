@@ -1,0 +1,35 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+  <title>Untitled</title>
+</head>
+
+<body>
+    <h1>Addis Market</h1>
+<ul id="list">
+<li class="item">Teff</li>
+<li class="item">Berbere</li>
+</ul>
+<p>This is mu paragraph</p>
+    <script>
+     // by id — one element
+const list = document.getElementById("list");
+// CSS selector — FIRST match
+const title = document.querySelector("h1");
+const first = document.querySelector(".item");
+// CSS selector — ALL matches (NodeList)
+const items =document.querySelectorAll(".item");
+//console.log(items.length); // 2
+items.forEach(li => document.write(li.textContent));
+ /*const myp=document.querySelectorAll("p");   */
+ //const myp=document.getElementsByTagName("p");
+ //myp.forEach(mp => console.log(mp.textContent));
+
+
+    </script>
+
+</body>
+
+</html>
