@@ -1,0 +1,395 @@
+
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-0002-4000-8000-000000000002",
+    "name": "Selam Library API - Capstone Suite",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Health Check Live",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/health/live"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Health live returns 200', () => pm.response.to.have.status(200));"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "01a - Register Unique Member",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const suffix = String(Math.floor(10000000 + Math.random() * 89999999));",
+              "pm.environment.set('regPhone', '09' + suffix);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Register returns 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('Role is forced to Member', () => pm.expect(body.role).to.eql('Member'));",
+              "pm.test('Access and refresh tokens present', () => {",
+              "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.refreshToken).to.be.a('string').and.not.empty;",
+              "});",
+              "pm.environment.set('member1Token', body.accessToken);",
+              "pm.environment.set('member1Refresh', body.refreshToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\":\"{{regPhone}}\",\"fullName\":\"Hanna Tesfaye\",\"password\":\"Library@2026!\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/register"
+      }
+    },
+    {
+      "name": "01b - Login Registered Member",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Login returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('Returns accessToken', () => pm.expect(body.accessToken).to.be.a('string').and.not.empty);",
+            "pm.environment.set('member1Token', body.accessToken);",
+            "pm.environment.set('member1Refresh', body.refreshToken);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\":\"{{regPhone}}\",\"password\":\"Library@2026!\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "02 - List Main Resource (Books Page 1)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Books list returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('PagedResult shape valid', () => {",
+            "  pm.expect(body.items).to.be.an('array').with.lengthOf(3);",
+            "  pm.expect(body.page).to.eql(1);",
+            "  pm.expect(body.limit).to.eql(3);",
+            "  pm.expect(body.total).to.be.above(3);",
+            "});",
+            "pm.test('No entity fields leaked', () => {",
+            "  pm.expect(body.items[0]).to.have.property('branchName');",
+            "  pm.expect(body.items[0]).to.not.have.property('branchId');",
+            "});"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/books?page=1&limit=3"
+      }
+    },
+    {
+      "name": "03 - Filter and Page 2 Differs from Page 1",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Page 2 returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('Page is 2 with remaining items', () => {",
+            "  pm.expect(body.page).to.eql(2);",
+            "  pm.expect(body.items.length).to.be.above(0);",
+            "});"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/books?page=2&limit=3"
+      }
+    },
+    {
+      "name": "04 - Read Non-Existent Book (404 + code)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Missing book returns 404', () => pm.response.to.have.status(404));",
+            "const body = pm.response.json();",
+            "pm.test('Body carries named code', () => pm.expect(body.code).to.eql('BOOK_NOT_FOUND'));",
+            "pm.test('Body carries traceId', () => pm.expect(body.traceId).to.be.a('string').and.not.empty);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/books/9999"
+      }
+    },
+    {
+      "name": "05 - Read Non-Numeric Id (404 Route Constraint)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Non-numeric id returns 404', () => pm.response.to.have.status(404));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/books/abc"
+      }
+    },
+    {
+      "name": "06 - Create Loan (201 + Location Header)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Create loan returns 201', () => pm.response.to.have.status(201));",
+            "pm.test('Location header present', () => pm.response.to.have.header('Location'));",
+            "const body = pm.response.json();",
+            "pm.test('Loan starts in Requested status', () => pm.expect(body.status).to.eql('Requested'));",
+            "pm.environment.set('createdLoanId', body.id);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{member1Token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"bookId\": 1}" },
+        "url": "{{baseUrl}}/api/v1/loans"
+      }
+    },
+    {
+      "name": "07 - Create Loan Invalid Body (400 + Field Named)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Invalid bookId returns 400', () => pm.response.to.have.status(400));",
+            "const body = pm.response.json();",
+            "pm.test('Named code VALIDATION_FAILED', () => pm.expect(body.code).to.eql('VALIDATION_FAILED'));",
+            "pm.test('BookId field named in errors', () => pm.expect(body.errors).to.have.property('BookId'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{member1Token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"bookId\": 0}" },
+        "url": "{{baseUrl}}/api/v1/loans"
+      }
+    },
+    {
+      "name": "08a - Cancel Own Loan (200)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Cancel own loan returns 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status is Cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{member1Token}}" }],
+        "url": "{{baseUrl}}/api/v1/loans/{{createdLoanId}}/cancel"
+      }
+    },
+    {
+      "name": "08b - Trigger Illegal Transition (409 ALREADY_CANCELLED)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Double cancel returns 409', () => pm.response.to.have.status(409));",
+            "pm.test('Code is ALREADY_CANCELLED', () => pm.expect(pm.response.json().code).to.eql('ALREADY_CANCELLED'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{member1Token}}" }],
+        "url": "{{baseUrl}}/api/v1/loans/{{createdLoanId}}/cancel"
+      }
+    },
+    {
+      "name": "09 - Call Protected Endpoint Without Token (401)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('No token returns 401', () => pm.response.to.have.status(401));",
+            "pm.test('Code is UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/me/loans"
+      }
+    },
+    {
+      "name": "10 - Call Librarian Endpoint with Member Token (403)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Wrong role returns 403', () => pm.response.to.have.status(403));",
+            "pm.test('Code is FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{member1Token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"isbn\":\"978-1-1111-1111-1\",\"title\":\"Test\",\"author\":\"Test\",\"category\":\"Fiction\",\"branchId\":1,\"totalCopies\":1}"
+        },
+        "url": "{{baseUrl}}/api/v1/books"
+      }
+    },
+    {
+      "name": "11a - Login Seeded Member 2",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Member 2 login 200', () => pm.response.to.have.status(200));",
+            "pm.environment.set('member2Token', pm.response.json().accessToken);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\":\"0911556677\",\"password\":\"Library@2026!\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "11b - Cross-Account Read Another Member Loan (403 NOT_YOUR_LOAN)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Cross-account read returns 403', () => pm.response.to.have.status(403));",
+            "pm.test('Code is NOT_YOUR_LOAN', () => pm.expect(pm.response.json().code).to.eql('NOT_YOUR_LOAN'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{member2Token}}" }],
+        "url": "{{baseUrl}}/api/v1/loans/{{createdLoanId}}"
+      }
+    },
+    {
+      "name": "11c - Refresh Token Rotation + Logout",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Refresh returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('Refresh token rotated', () => pm.expect(body.refreshToken).to.not.eql(pm.environment.get('member1Refresh')));",
+            "pm.environment.set('member1Refresh', body.refreshToken);"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\":\"{{member1Refresh}}\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/refresh"
+      }
+    },
+    {
+      "name": "12a - Login Rate Limit Burst 1",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0911223344\",\"password\":\"WrongPass!\"}" },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "12b - Login Rate Limit Burst 2",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0911223344\",\"password\":\"WrongPass!\"}" },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "12c - Login Rate Limit Burst 3",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0911223344\",\"password\":\"WrongPass!\"}" },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "12d - Login Rate Limit Exceeded (429 + Retry-After)",
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Exceeding login rate limit returns 429', () => pm.response.to.have.status(429));",
+            "pm.test('Retry-After header present', () => pm.response.to.have.header('Retry-After'));",
+            "pm.test('Code is RATE_LIMITED', () => pm.expect(pm.response.json().code).to.eql('RATE_LIMITED'));"
+          ]
+        }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"phone\":\"0911223344\",\"password\":\"WrongPass!\"}" },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.vscode/
+outbox/
+uploads/
+*.user
+*.suo
+*.log
