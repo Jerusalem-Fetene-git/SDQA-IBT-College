@@ -1,0 +1,222 @@
+@baseUrl = http://localhost:5000
+
+### 1. Public Browse & Health (Expected: 200 OK)
+GET {{baseUrl}}/health
+
+###
+GET {{baseUrl}}/api/restaurants
+
+###
+GET {{baseUrl}}/api/restaurants/1/menu
+
+### 2. Unauthenticated Access to Protected Endpoints (Expected: 401 Unauthorized)
+GET {{baseUrl}}/api/orders/91
+
+###
+POST {{baseUrl}}/api/restaurants/1/menu-items
+Content-Type: application/json
+
+{ "name": "Shiro", "price": 250 }
+
+### ============================================================
+### LOGIN TOKENS
+### ============================================================
+
+### Customer 1: Almaz (owns Order 91)
+# @name loginAlmaz
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "almaz@customer.et", "password": "ignored-in-demo" }
+
+### Customer 2: Dawit (owns Order 92)
+# @name loginDawit
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "dawit@customer.et", "password": "ignored-in-demo" }
+
+### Restaurant 1: Lucy Kitchen (verified, owns Restaurant 1 & Order 91)
+# @name loginLucy
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "lucy@restaurant.et", "password": "ignored-in-demo" }
+
+### Restaurant 2: Habesha Grill (verified, owns Restaurant 2 & Order 92)
+# @name loginHabesha
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "habesha@restaurant.et", "password": "ignored-in-demo" }
+
+### Restaurant 3: New Spot (UNVERIFIED, owns Restaurant 3)
+# @name loginUnverified
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "newspot@restaurant.et", "password": "ignored-in-demo" }
+
+### Courier 1: Abel (assigned to Order 91)
+# @name loginAbel
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "abel@courier.et", "password": "ignored-in-demo" }
+
+### Courier 2: Sara (assigned to Order 92)
+# @name loginSara
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "sara@courier.et", "password": "ignored-in-demo" }
+
+### ============================================================
+### ROLE & POLICY CHECKS
+### ============================================================
+
+### Courier attempts menu creation (Expected: 403 Forbidden — NOT 401)
+POST {{baseUrl}}/api/restaurants/1/menu-items
+Authorization: Bearer {{loginAbel.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Kitfo", "price": 600 }
+
+### Unverified restaurant attempts menu creation on own restaurant (Expected: 403 Forbidden)
+POST {{baseUrl}}/api/restaurants/3/menu-items
+Authorization: Bearer {{loginUnverified.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Salad", "price": 200 }
+
+### Courier attempts to view payment detail (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91/payment
+Authorization: Bearer {{loginAbel.response.body.accessToken}}
+
+### Customer attempts to update order status (Expected: 403 Forbidden)
+PATCH {{baseUrl}}/api/orders/91/status
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
+Content-Type: application/json
+
+{ "status": 3 }
+
+### ============================================================
+### RESOURCE-BASED AUTHORIZATION: MENU ITEMS (Own restaurant)
+### ============================================================
+
+### Lucy creates item in her own restaurant 1 (Expected: 201 Created)
+POST {{baseUrl}}/api/restaurants/1/menu-items
+Authorization: Bearer {{loginLucy.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Beyaynetu", "price": 350 }
+
+### Cross-account: Habesha Grill tries to create item in Lucy's restaurant 1 (Expected: 403 Forbidden)
+POST {{baseUrl}}/api/restaurants/1/menu-items
+Authorization: Bearer {{loginHabesha.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Unauthorized Dish", "price": 999 }
+
+### Lucy updates her own menu item 1 in restaurant 1 (Expected: 200 OK)
+PUT {{baseUrl}}/api/restaurants/1/menu-items/1
+Authorization: Bearer {{loginLucy.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Special Doro Wat", "price": 490 }
+
+### Cross-account: Habesha Grill tries to edit Lucy's menu item 1 (Expected: 403 Forbidden)
+PUT {{baseUrl}}/api/restaurants/1/menu-items/1
+Authorization: Bearer {{loginHabesha.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Hacked Price", "price": 1 }
+
+### ============================================================
+### RESOURCE-BASED AUTHORIZATION: READ ORDER (GET /api/orders/{id})
+### ============================================================
+
+### Almaz reads her own Order 91 (Expected: 200 OK)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
+
+### Cross-account Customer: Dawit tries to read Almaz's Order 91 (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+
+### Lucy (owning restaurant) reads Order 91 (Expected: 200 OK)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginLucy.response.body.accessToken}}
+
+### Cross-account Restaurant: Habesha Grill tries to read Lucy's Order 91 (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginHabesha.response.body.accessToken}}
+
+### Abel (assigned courier) reads Order 91 (Expected: 200 OK)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginAbel.response.body.accessToken}}
+
+### Cross-account Courier: Sara tries to read Abel's Order 91 (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginSara.response.body.accessToken}}
+
+### ============================================================
+### RESOURCE-BASED AUTHORIZATION: VIEW PAYMENT
+### ============================================================
+
+### Almaz views payment for her Order 91 (Expected: 200 OK)
+GET {{baseUrl}}/api/orders/91/payment
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
+
+### Cross-account Customer: Dawit views payment for Almaz's Order 91 (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91/payment
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+
+### Cross-account Restaurant: Habesha Grill views payment for Order 91 (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91/payment
+Authorization: Bearer {{loginHabesha.response.body.accessToken}}
+
+### ============================================================
+### RESOURCE-BASED AUTHORIZATION: UPDATE ORDER STATUS
+### ============================================================
+
+### Abel (assigned courier) updates status of Order 91 (Expected: 200 OK)
+PATCH {{baseUrl}}/api/orders/91/status
+Authorization: Bearer {{loginAbel.response.body.accessToken}}
+Content-Type: application/json
+
+{ "status": 2 }
+
+### Cross-account Courier: Sara tries to update status of Order 91 (Expected: 403 Forbidden)
+PATCH {{baseUrl}}/api/orders/91/status
+Authorization: Bearer {{loginSara.response.body.accessToken}}
+Content-Type: application/json
+
+{ "status": 3 }
+
+### Cross-account Restaurant: Habesha Grill tries to update status of Order 91 (Expected: 403 Forbidden)
+PATCH {{baseUrl}}/api/orders/91/status
+Authorization: Bearer {{loginHabesha.response.body.accessToken}}
+Content-Type: application/json
+
+{ "status": 3 }
+
+### ============================================================
+### RESOURCE-BASED AUTHORIZATION: CANCEL ORDER
+### ============================================================
+
+### Cross-account Customer: Dawit tries to cancel Almaz's Order 91 (Expected: 403 Forbidden)
+POST {{baseUrl}}/api/orders/91/cancel
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+
+### Cross-account Restaurant: Habesha Grill tries to cancel Order 91 (Expected: 403 Forbidden)
+POST {{baseUrl}}/api/orders/91/cancel
+Authorization: Bearer {{loginHabesha.response.body.accessToken}}
+
+### Dawit tries to cancel his own ALREADY DELIVERED Order 92 (Expected: 403 Forbidden)
+POST {{baseUrl}}/api/orders/92/cancel
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+
+### Almaz cancels her own Preparing Order 91 (Expected: 200 OK)
+POST {{baseUrl}}/api/orders/91/cancel
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
