@@ -15,6 +15,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
+using System.Net.Http.Headers;
+using AddisEats.Api.Ai;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Kestrel hardening: remove Server header + 2 MB global body cap
@@ -33,6 +36,35 @@ builder.Services.AddSingleton<InMemoryStore>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
+
+
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ComplaintClassificationHandler>();
+
+var aiEnabled = builder.Configuration.GetValue<bool>("Ai:Enabled", true);
+var useFakeAi = builder.Configuration.GetValue<bool>("Ai:UseFakeClient", true);
+
+if (!aiEnabled)
+{
+    builder.Services.AddScoped<IAiClient, DisabledAiClient>();
+}
+else if (useFakeAi)
+{
+    builder.Services.AddScoped<IAiClient, FakeAiClient>();
+}
+else
+{
+    var aiBaseUrl = builder.Configuration["Ai:BaseUrl"] ?? "https://api.openai.com";
+    var aiApiKey = builder.Configuration["Ai:ApiKey"]
+        ?? throw new InvalidOperationException("Ai:ApiKey is missing. Configure via user-secrets or environment variables.");
+
+    builder.Services.AddHttpClient<IAiClient, HostedAiClient>(c =>
+    {
+        c.BaseAddress = new Uri(aiBaseUrl);
+        c.Timeout = TimeSpan.FromSeconds(10); // explicit 10s timeout — never 100s default
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", aiApiKey);
+    });
+}
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Addis Eats API", Version = "v1" });

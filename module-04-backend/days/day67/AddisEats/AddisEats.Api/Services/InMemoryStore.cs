@@ -13,6 +13,9 @@ public List<SentNotificationRecord> SentNotifications { get; } = new();
 public List<DeadLetterNotification> DeadLetters { get; } = new();
 public List<DigestEntry> DailyDigestEntries { get; } = new();
 
+    public List<OrderComplaint> Complaints { get; } = new();
+    public int AiProviderCallCount { get; set; }
+
     public List<Restaurant> Restaurants { get; } = new()
     {
         new Restaurant

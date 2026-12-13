@@ -26,6 +26,13 @@ public class OrderOwnerHandler : AuthorizationHandler<OperationAuthorizationRequ
         {
             ctx.Succeed(req);
         }
+        // In OrderOwnerHandler.cs:
+        if (req.Name == nameof(OrderOperations.Read) ||
+            req.Name == nameof(OrderOperations.ViewPayment) ||
+            req.Name == nameof(OrderOperations.FileComplaint))
+        {
+            ctx.Succeed(req);
+        }
 
         return Task.CompletedTask;
     }

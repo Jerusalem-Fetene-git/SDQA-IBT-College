@@ -480,5 +480,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
-U n a b l e   t o   i n i t i a l i z e   d e v i c e   P R N  
- 
+
+# Development uploads and email/SMS outbox
+addiseats-uploads/
+addiseats-outbox/
+AddisEats.Api/test-files/

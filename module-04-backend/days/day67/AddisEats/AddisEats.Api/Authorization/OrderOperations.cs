@@ -28,4 +28,10 @@ public static class OrderOperations
     {
         Name = nameof(UploadConfirmation)
     };
+
+    // In OrderOperations.cs:
+    public static readonly OperationAuthorizationRequirement FileComplaint = new()
+    {
+        Name = nameof(FileComplaint)
+    };
 }

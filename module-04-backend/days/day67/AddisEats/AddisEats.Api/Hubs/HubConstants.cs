@@ -1,4 +1,4 @@
-﻿namespace AddisEats.Api.Hubs;
+namespace AddisEats.Api.Hubs;
 
 public static class HubConstants
 {

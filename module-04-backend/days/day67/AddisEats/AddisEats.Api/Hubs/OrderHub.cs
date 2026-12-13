@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Authorization;
+using AddisEats.Api.Authorization;
 using AddisEats.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;

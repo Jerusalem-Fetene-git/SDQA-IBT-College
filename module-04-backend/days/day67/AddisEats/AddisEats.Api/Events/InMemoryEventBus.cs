@@ -31,8 +31,17 @@ public class InMemoryEventBus : BackgroundService, IEventBus
             try
             {
                 using var scope = _scopeFactory.CreateScope();
-                var handler = scope.ServiceProvider.GetRequiredService<OrderNotificationHandlers>();
-                await handler.HandleAsync(domainEvent, stoppingToken);
+
+                if (domainEvent is ComplaintRaisedEvent complaintEvent)
+                {
+                    var complaintHandler = scope.ServiceProvider.GetRequiredService<ComplaintClassificationHandler>();
+                    await complaintHandler.HandleAsync(complaintEvent, stoppingToken);
+                }
+                else
+                {
+                    var handler = scope.ServiceProvider.GetRequiredService<OrderNotificationHandlers>();
+                    await handler.HandleAsync(domainEvent, stoppingToken);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

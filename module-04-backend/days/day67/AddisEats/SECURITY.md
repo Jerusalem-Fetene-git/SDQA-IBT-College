@@ -1,4 +1,4 @@
-## Hub Security (SignalR — Day 66)
+## AI Model Integration Security (Day 67)
 
-- **Hub Payloads:** Hub broadcasts push only minimal change DTOs (`OrderStatusChangedDto`: `OrderId`, `Status`, `Sequence`, `UpdatedAtUtc`) and never carry entities, tokens, phone numbers, addresses, or payment amounts.
-- **Hub Group Authorization:** Every `Watch(orderId)` group join runs `IAuthorizationService.AuthorizeAsync(Context.User!, order, OrderOperations.Read)` and rejects unauthorized callers with `HubException("Not permitted.")`, while query-string JWT binding is strictly restricted to `/hubs` paths.
+- **Zero Authority & Untrusted Output:** Model output is strictly validated through code-fence extraction, JSON deserialization, `ComplaintCategory` enum coercion (`Other` fallback), and `[0.0, 1.0]` confidence clamping, and is never executed, rendered raw, or used for authorization or money decisions.
+- **No PII or Secrets in Prompts/Logs:** `PiiScrubber` strips phone numbers, emails, payment references, and address clues prior to calling `IAiClient`; `Ai:ApiKey` lives exclusively in `user-secrets` / environment variables; and only token counts and `CorrelationId` (never prompts) are logged.

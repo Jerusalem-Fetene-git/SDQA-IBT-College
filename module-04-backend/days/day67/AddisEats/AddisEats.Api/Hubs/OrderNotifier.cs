@@ -1,4 +1,4 @@
-﻿using AddisEats.Api.Models;
+using AddisEats.Api.Models;
 using Microsoft.AspNetCore.SignalR;
 
 namespace AddisEats.Api.Hubs;

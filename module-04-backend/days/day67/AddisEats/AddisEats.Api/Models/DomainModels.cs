@@ -138,3 +138,31 @@ public record OrderStatusChangedDto(
     string Status,
     long Sequence,
     DateTime UpdatedAtUtc);
+
+// Add inside AddisEats.Api.Models namespace:
+public class OrderComplaint
+{
+    public int Id { get; set; }
+    public int OrderId { get; set; }
+    public int CustomerId { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public string Status { get; set; } = "Unclassified"; // Unclassified | Classified | QueuedDefault
+    public string Category { get; set; } = "Other";
+    public double Confidence { get; set; }
+    public string SupportQueue { get; set; } = "GeneralSupport";
+    public bool CacheHit { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public record CreateComplaintRequest(
+    [Required, MinLength(5), MaxLength(1000)] string Text);
+
+public record ComplaintDto(
+    int Id,
+    int OrderId,
+    string Status,
+    string Category,
+    double Confidence,
+    string SupportQueue,
+    bool CacheHit,
+    DateTime CreatedAtUtc);
