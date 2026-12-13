@@ -64,6 +64,9 @@ public class Order
     public string PaymentMethod { get; set; } = string.Empty;
     // On Order:
     public StoredPhoto? ConfirmationPhoto { get; set; }
+
+    // Inside Order class:
+public DateTime PlacedOnUtc { get; set; } = DateTime.UtcNow;
 }
 
 // Strict Input DTOs (Allow-lists — never accept Role, CustomerId, TotalEtb, or IsPaid)
@@ -106,6 +109,8 @@ public record MenuItemDto(int Id, int RestaurantId, string Name, decimal PriceEt
 public record OrderDto(int Id, int CustomerId, int RestaurantId, int? CourierId, string Status, decimal TotalEtb, bool IsPaid);
 public record PaymentDetailDto(int OrderId, decimal AmountEtb, bool IsPaid, string PaymentMethod, string PaymentReference);
 
+// Add DTO:
+public record UpdateNotificationPreferenceRequest(bool Email, bool Sms);
 // Add inside AddisEats.Api.Models namespace:
 public class StoredPhoto
 {

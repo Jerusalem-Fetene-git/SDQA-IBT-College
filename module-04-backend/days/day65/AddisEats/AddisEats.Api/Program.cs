@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using AddisEats.Api.Events;
+using AddisEats.Api.Notifications;
 using AddisEats.Api.Storage; // add at top
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +36,20 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
 builder.Services.AddScoped<PhotoService>();
 
+
+// Notification & event bus registrations
+builder.Services.AddSingleton<TemplateRenderer>();
+builder.Services.AddScoped<IEmailSender, FileEmailSender>();
+builder.Services.AddScoped<ISmsSender, FileSmsSender>();
+builder.Services.AddScoped<INotificationChannel, EmailChannel>();
+builder.Services.AddScoped<INotificationChannel, SmsChannel>();
+builder.Services.AddScoped<NotificationDispatcher>();
+builder.Services.AddScoped<OrderNotificationHandlers>();
+builder.Services.AddScoped<OrderService>();
+
+builder.Services.AddSingleton<InMemoryEventBus>();
+builder.Services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<InMemoryEventBus>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<InMemoryEventBus>());
 
 builder.Services.AddSwaggerGen(c =>
 {

@@ -1,0 +1,4 @@
+Dear {{CustomerName}},
+
+Your order {{OrderRef}} from {{RestaurantName}} ({{TotalEtb}}) has been delivered.
+Delivered at: {{DeliveredAt}} (Addis Ababa time). Enjoy your meal!

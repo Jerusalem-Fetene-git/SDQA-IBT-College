@@ -1,12 +1,17 @@
 using AddisEats.Api.Models;
 using Microsoft.AspNetCore.Identity;
-
+using AddisEats.Api.Notifications; // add at top
 namespace AddisEats.Api.Services;
 
 public class InMemoryStore
 {
     public List<AppUser> Users { get; } = new();
     public List<RefreshTokenRecord> RefreshTokens { get; } = new();
+    // Add properties inside InMemoryStore:
+public List<NotificationPreference> NotificationPreferences { get; } = new();
+public List<SentNotificationRecord> SentNotifications { get; } = new();
+public List<DeadLetterNotification> DeadLetters { get; } = new();
+public List<DigestEntry> DailyDigestEntries { get; } = new();
 
     public List<Restaurant> Restaurants { get; } = new()
     {
@@ -78,16 +83,19 @@ public class InMemoryStore
 
     public InMemoryStore(IPasswordHasher<AppUser> hasher)
     {
-        var seedUsers = new[]
-        {
-            new AppUser { Id = 1, Phone = "+251911000011", Email = "almaz@customer.et", FullName = "Almaz", Role = "Customer", Verified = true },
-            new AppUser { Id = 2, Phone = "+251911000012", Email = "dawit@customer.et", FullName = "Dawit", Role = "Customer", Verified = true },
-            new AppUser { Id = 10, Phone = "+251911223344", Email = "lucy@restaurant.et", FullName = "Lucy Owner", Role = "Restaurant", Verified = true },
-            new AppUser { Id = 11, Phone = "+251911556677", Email = "habesha@restaurant.et", FullName = "Habesha Owner", Role = "Restaurant", Verified = true },
-            new AppUser { Id = 12, Phone = "+251911889900", Email = "newspot@restaurant.et", FullName = "New Spot Owner", Role = "Restaurant", Verified = false },
-            new AppUser { Id = 20, Phone = "+251911334455", Email = "abel@courier.et", FullName = "Abel", Role = "Courier", Verified = true },
-            new AppUser { Id = 21, Phone = "+251911667788", Email = "sara@courier.et", FullName = "Sara", Role = "Courier", Verified = true }
-        };
+// Seed users with @example.com only (never real emails):
+var seedUsers = new[]
+{
+    new AppUser { Id = 1, Phone = "0911000011", Email = "almaz@example.com", FullName = "Almaz Bekele", Role = "Customer", Verified = true },
+    new AppUser { Id = 2, Phone = "+251911000012", Email = "dawit@example.com", FullName = "Dawit Girma", Role = "Customer", Verified = true },
+    new AppUser { Id = 3, Phone = "0911000013", Email = "meron.xss@example.com", FullName = "Meron <script>alert('xss')</script> Tadesse", Role = "Customer", Verified = true },
+    new AppUser { Id = 4, Phone = "0711000014", Email = "retry.test@example.com", FullName = "Yonas Alemu", Role = "Customer", Verified = true },
+    new AppUser { Id = 10, Phone = "0911223344", Email = "lucy@example.com", FullName = "Lucy Owner", Role = "Restaurant", Verified = true },
+    new AppUser { Id = 11, Phone = "0911556677", Email = "habesha@example.com", FullName = "Habesha Owner", Role = "Restaurant", Verified = true },
+    new AppUser { Id = 12, Phone = "0911889900", Email = "newspot@example.com", FullName = "New Spot Owner", Role = "Restaurant", Verified = false },
+    new AppUser { Id = 20, Phone = "0911334455", Email = "abel@example.com", FullName = "Abel Courier", Role = "Courier", Verified = true },
+    new AppUser { Id = 21, Phone = "0911667788", Email = "sara@example.com", FullName = "Sara Courier", Role = "Courier", Verified = true }
+};
 
         foreach (var user in seedUsers)
         {
