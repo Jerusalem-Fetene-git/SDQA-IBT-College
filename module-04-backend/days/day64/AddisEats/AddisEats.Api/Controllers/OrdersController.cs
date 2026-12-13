@@ -10,16 +10,18 @@ namespace AddisEats.Api.Controllers;
 
 [Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 public class OrdersController : ControllerBase
 {
     private readonly InMemoryStore _store;
     private readonly IAuthorizationService _auth;
+    private readonly PhotoService _photos;
 
-    public OrdersController(InMemoryStore store, IAuthorizationService auth)
+    public OrdersController(InMemoryStore store, IAuthorizationService auth, PhotoService photos)
     {
         _store = store;
         _auth = auth;
+        _photos = photos;
     }
 
     [Authorize(Roles = "Customer")]
@@ -54,8 +56,8 @@ public class OrdersController : ControllerBase
             RestaurantId = restaurant.Id,
             RestaurantOwnerId = restaurant.OwnerId,
             Status = OrderStatus.Pending,
-            TotalEtb = serverComputedTotal, // Computed on server — never bound from request body
-            IsPaid = false,                 // Only payment verification sets this
+            TotalEtb = serverComputedTotal,
+            IsPaid = false,
             PaymentMethod = "Telebirr",
             PaymentReference = $"TB-{Random.Shared.Next(10000, 99999)}"
         };
@@ -137,11 +139,7 @@ public class OrdersController : ControllerBase
         return Ok(new PaymentDetailDto(order.Id, order.TotalEtb, order.IsPaid, order.PaymentMethod, order.PaymentReference));
     }
 
-    private static OrderDto ToDto(Order o) =>
-        new(o.Id, o.CustomerId, o.RestaurantId, o.CourierId, o.Status.ToString(), o.TotalEtb, o.IsPaid);
-
-
-        [Authorize(Roles = "Courier")]
+    [Authorize(Roles = "Courier")]
     [HttpPost("{id:int}/confirmation-photo")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024)]
@@ -160,7 +158,6 @@ public class OrdersController : ControllerBase
         var order = _store.Orders.FirstOrDefault(o => o.Id == id);
         if (order is null) return NotFound();
 
-        // Only the assigned courier may upload a confirmation photo
         var can = await _auth.AuthorizeAsync(User, order, OrderOperations.UploadConfirmation);
         if (!can.Succeeded) return Forbid();
 
@@ -210,14 +207,16 @@ public class OrdersController : ControllerBase
         var order = _store.Orders.FirstOrDefault(o => o.Id == id);
         if (order?.ConfirmationPhoto is null) return NotFound();
 
-        // Inherits the order's read authorization rules
         var can = await _auth.AuthorizeAsync(User, order, OrderOperations.Read);
         if (!can.Succeeded) return Forbid();
 
         var stream = await _photos.OpenPhotoAsync(order.ConfirmationPhoto, ct);
         if (stream is null) return NotFound();
 
-        Response.Headers.CacheControl = "private, no-store"; // Private door photo — never cache
+        Response.Headers.CacheControl = "private, no-store";
         return File(stream, order.ConfirmationPhoto.VerifiedContentType);
     }
+
+    private static OrderDto ToDto(Order o) =>
+        new(o.Id, o.CustomerId, o.RestaurantId, o.CourierId, o.Status.ToString(), o.TotalEtb, o.IsPaid);
 }
