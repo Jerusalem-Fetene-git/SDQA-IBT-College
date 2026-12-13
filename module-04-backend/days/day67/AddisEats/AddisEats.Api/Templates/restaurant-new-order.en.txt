@@ -1,0 +1,4 @@
+Hello {{RestaurantName}},
+
+New order {{OrderRef}} received for {{TotalEtb}}.
+Placed at: {{PlacedAt}} (Addis Ababa time). Please confirm preparation in your dashboard.

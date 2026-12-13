@@ -1,0 +1,82 @@
+@baseUrl = https://localhost:7001
+
+### Login Almaz (Customer 1)
+# @name loginAlmaz
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "almaz@example.com", "password": "AddisEats!2026" }
+
+### Login Meron (Exercise 4 — HTML tag in FullName)
+# @name loginMeron
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "meron.xss@example.com", "password": "AddisEats!2026" }
+
+### Login Yonas (Exercise 6 — simulates 2 transient timeouts then succeeds on attempt 3)
+# @name loginRetry
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "retry.test@example.com", "password": "AddisEats!2026" }
+
+### Login Lucy Kitchen (Restaurant 1)
+# @name loginLucy
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "lucy@example.com", "password": "AddisEats!2026" }
+
+### 1. Place Order as Almaz -> returns 201 immediately; writes customer .eml + .sms.txt + restaurant .eml
+# @name almazOrder
+POST {{baseUrl}}/api/v1/orders
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "items": [{ "menuItemId": 1, "quantity": 1 }]
+}
+
+### 2. Exercise 4: Place Order as Meron (<script> in name) -> inspect .eml in addiseats-outbox/
+POST {{baseUrl}}/api/v1/orders
+Authorization: Bearer {{loginMeron.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "items": [{ "menuItemId": 1, "quantity": 1 }]
+}
+
+### 3. Exercise 6: Place Order as Yonas (timeout x2 -> succeeds attempt 3 -> exactly 1 .eml created)
+POST {{baseUrl}}/api/v1/orders
+Authorization: Bearer {{loginRetry.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "items": [{ "menuItemId": 1, "quantity": 1 }]
+}
+
+### 4. Opt Almaz out of non-transactional OrderStatus emails
+PUT {{baseUrl}}/api/v1/notifications/preferences
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
+Content-Type: application/json
+
+{ "email": false, "sms": true }
+
+### 5. Mark Almaz's new order Delivered (OrderStatus email skipped for Almaz; digest queued for Lucy)
+PATCH {{baseUrl}}/api/v1/orders/{{almazOrder.response.body.id}}/status
+Authorization: Bearer {{loginLucy.response.body.accessToken}}
+Content-Type: application/json
+
+{ "status": 3 }
+
+### 6. Cancel an order -> Transactional (AlwaysSend): still emails Almaz even though OrderStatus Email=false!
+POST {{baseUrl}}/api/v1/orders/91/cancel
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}
+
+### 7. Inspect Almaz's sent notification records (no PII)
+GET {{baseUrl}}/api/v1/notifications/sent
+Authorization: Bearer {{loginAlmaz.response.body.accessToken}}

@@ -1,0 +1,42 @@
+From: Addis Eats <orders@addiseats.example.com>
+Reply-To: support@addiseats.example.com
+To: almaz@example.com
+Subject: Addis Eats — Order Confirmed
+Date: Sun, 13 Dec 2026 11:27:00 GMT
+Message-ID: <eml-9f31d22c8a474c9cb2a61e80b9b1a101@addiseats.example.com>
+X-Idempotency-Key: OrderPlaced:93:1:email
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="----AddisEatsAlt_sample1"
+
+------AddisEatsAlt_sample1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Dear Almaz Bekele,
+
+Your order AE-2026-0093 from Lucy Kitchen for 450.00 ETB is confirmed.
+Placed at: 14:27, 13 December 2026 (Addis Ababa time).
+
+Thank you for ordering with Addis Eats.
+
+------AddisEatsAlt_sample1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<!DOCTYPE html>
+<html>
+<body style="font-family: Arial, sans-serif; color: #222222; line-height: 1.5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px;">
+    <tr>
+      <td>
+        <p>Dear Almaz Bekele,</p>
+        <p>Your order <strong>AE-2026-0093</strong> from <strong>Lucy Kitchen</strong> for <strong>450.00 ETB</strong> is confirmed.</p>
+        <p>Placed at: 14:27, 13 December 2026 (Addis Ababa time).</p>
+        <p>Thank you for ordering with Addis Eats.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+
+------AddisEatsAlt_sample1--
