@@ -1,0 +1,4 @@
+## AI Model Integration Security (Day 67)
+
+- **Zero Authority & Untrusted Output:** Model output is strictly validated through code-fence extraction, JSON deserialization, `ComplaintCategory` enum coercion (`Other` fallback), and `[0.0, 1.0]` confidence clamping, and is never executed, rendered raw, or used for authorization or money decisions.
+- **No PII or Secrets in Prompts/Logs:** `PiiScrubber` strips phone numbers, emails, payment references, and address clues prior to calling `IAiClient`; `Ai:ApiKey` lives exclusively in `user-secrets` / environment variables; and only token counts and `CorrelationId` (never prompts) are logged.

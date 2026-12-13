@@ -1,0 +1,5 @@
+Hello {{RestaurantName}},
+
+Daily summary for {{Date}} (Addis Ababa time):
+Delivered orders: {{DeliveredCount}}
+Total value: {{TotalEtb}}
