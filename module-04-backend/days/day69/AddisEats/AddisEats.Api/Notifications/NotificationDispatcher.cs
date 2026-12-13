@@ -6,7 +6,6 @@ public class NotificationDispatcher
 {
     private const int MaxAttempts = 5;
 
-    // Transactional notifications are exempt from opt-out preferences
     private static readonly HashSet<string> AlwaysSend = new(StringComparer.OrdinalIgnoreCase)
     {
         "OrderPlaced",
@@ -50,10 +49,7 @@ public class NotificationDispatcher
             }
 
             var channelKey = $"{notification.IdempotencyKey}:{channel.Name}";
-
-            // Idempotency check: never send twice for the same key
-            var existing = _store.SentNotifications.FirstOrDefault(s => s.IdempotencyKey == channelKey);
-            if (existing is not null)
+            if (_store.SentNotifications.ContainsKey(channelKey))
             {
                 _logger.LogInformation(
                     "Idempotent hit; skipping duplicate send. Key={Key}, CorrelationId={CorrelationId}",
@@ -71,11 +67,11 @@ public class NotificationDispatcher
         if (AlwaysSend.Contains(notification.Kind))
             return true;
 
-        var pref = _store.NotificationPreferences.FirstOrDefault(p =>
+        var pref = _store.NotificationPreferences.Values.FirstOrDefault(p =>
             p.UserId == notification.Recipient.UserId &&
             p.Kind.Equals(notification.Kind, StringComparison.OrdinalIgnoreCase));
 
-        if (pref is null) return true; // Default opt-in for order status unless user disabled it
+        if (pref is null) return true;
 
         return channelName switch
         {
@@ -97,7 +93,7 @@ public class NotificationDispatcher
             lastResult = await channel.SendAsync(notification, ct);
             if (lastResult.IsSuccess)
             {
-                _store.SentNotifications.Add(new SentNotificationRecord(
+                _store.SentNotifications.TryAdd(notification.IdempotencyKey, new SentNotificationRecord(
                     notification.IdempotencyKey,
                     notification.EventType,
                     channel.Name,
@@ -119,13 +115,11 @@ public class NotificationDispatcher
             if (!lastResult.IsTransient || attempt == MaxAttempts)
                 break;
 
-            // Exponential backoff: 1s, 2s, 4s, 8s
             var delaySeconds = (int)Math.Pow(2, attempt - 1);
             await Task.Delay(TimeSpan.FromSeconds(delaySeconds), ct);
         }
 
-        // Move to dead-letter table after max attempts or non-transient failure
-        _store.DeadLetters.Add(new DeadLetterNotification(
+        _store.DeadLetters.Enqueue(new DeadLetterNotification(
             notification.IdempotencyKey,
             notification.EventType,
             channel.Name,

@@ -39,11 +39,10 @@ public class MenuItemsController : ControllerBase
         [FromForm] string? caption,
         CancellationToken ct)
     {
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.MenuItems.Any(m => m.Id == id));
+        var restaurant = _store.Restaurants.Values.FirstOrDefault(r => r.MenuItems.Any(m => m.Id == id));
         var menuItem = restaurant?.MenuItems.FirstOrDefault(m => m.Id == id);
         if (restaurant is null || menuItem is null) return NotFound();
 
-        // Resource authorization: confirm this verified restaurant owns the menu item
         var can = await _auth.AuthorizeAsync(User, restaurant, MenuOperations.Update);
         if (!can.Succeeded) return Forbid();
 
@@ -59,7 +58,6 @@ public class MenuItemsController : ControllerBase
             });
         }
 
-        // Write file first, update row second; rollback file if row update fails; delete old file after
         var previousStoredName = menuItem.Photo?.StoredName;
         try
         {
@@ -91,13 +89,16 @@ public class MenuItemsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPhoto(int id, CancellationToken ct)
     {
-        var menuItem = _store.Restaurants.SelectMany(r => r.MenuItems).FirstOrDefault(m => m.Id == id);
+        var menuItem = _store.Restaurants.Values
+            .SelectMany(r => r.MenuItems)
+            .FirstOrDefault(m => m.Id == id);
+
         if (menuItem?.Photo is null) return NotFound();
 
         var stream = await _photos.OpenPhotoAsync(menuItem.Photo, ct);
         if (stream is null) return NotFound();
 
-        Response.Headers.CacheControl = "public, max-age=604800"; // 7 days — public menu image
+        Response.Headers.CacheControl = "public, max-age=604800";
         return File(stream, menuItem.Photo.VerifiedContentType);
     }
 }

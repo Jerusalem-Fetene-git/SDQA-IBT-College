@@ -1,4 +1,3 @@
-// Events/ComplaintClassificationHandler.cs
 using System.Security.Cryptography;
 using System.Text;
 using AddisEats.Api.Ai;
@@ -28,16 +27,14 @@ public class ComplaintClassificationHandler
 
     public async Task HandleAsync(ComplaintRaisedEvent e, CancellationToken ct)
     {
-        var complaint = _store.Complaints.FirstOrDefault(c => c.Id == e.ComplaintId);
+        var complaint = _store.Complaints.GetValueOrDefault(e.ComplaintId);
         if (complaint is null) return;
 
-        // 1. Strip PII before hashing or contacting model
         var scrubbed = PiiScrubber.Scrub(complaint.Text);
         _logger.LogInformation(
             "PII scrubbed from complaint before AI call. OriginalLength={OriginalLength}, SanitizedLength={SanitizedLength}, RedactedCount={RedactedCount}, CorrelationId={CorrelationId}",
             scrubbed.OriginalLength, scrubbed.SanitizedLength, scrubbed.RedactedCount, e.CorrelationId);
 
-        // 2. Check cache by SHA-256 hash of scrubbed text
         var cacheKey = $"ai:complaint:{Sha256Hex(scrubbed.SanitizedText)}";
         if (_cache.TryGetValue(cacheKey, out Classification? cached) && cached is not null)
         {
@@ -48,8 +45,7 @@ public class ComplaintClassificationHandler
             return;
         }
 
-        // 3. Call IAiClient (never cache failures)
-        _store.AiProviderCallCount++;
+        var providerCalls = _store.IncrementAiCalls();
         var result = await _ai.ClassifyComplaintAsync(scrubbed.SanitizedText, ct);
 
         if (result.IsSuccess && result.Value is not null)
@@ -59,11 +55,10 @@ public class ComplaintClassificationHandler
 
             _logger.LogInformation(
                 "AI complaint classified. ComplaintId={ComplaintId}, Category={Category}, Confidence={Confidence}, ProviderCalls={ProviderCalls}, CorrelationId={CorrelationId}",
-                complaint.Id, result.Value.Category, result.Value.Confidence, _store.AiProviderCallCount, e.CorrelationId);
+                complaint.Id, result.Value.Category, result.Value.Confidence, providerCalls, e.CorrelationId);
             return;
         }
 
-        // 4. Graceful degradation — fall back quietly to default support queue
         complaint.Status = "QueuedDefault";
         complaint.Category = nameof(ComplaintCategory.Other);
         complaint.Confidence = 0d;

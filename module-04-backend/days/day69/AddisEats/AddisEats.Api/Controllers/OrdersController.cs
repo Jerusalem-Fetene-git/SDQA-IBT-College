@@ -16,12 +16,18 @@ public class OrdersController : ControllerBase
     private readonly InMemoryStore _store;
     private readonly IAuthorizationService _auth;
     private readonly PhotoService _photos;
+    private readonly OrderService _orderService;
 
-    public OrdersController(InMemoryStore store, IAuthorizationService auth, PhotoService photos)
+    public OrdersController(
+        InMemoryStore store,
+        IAuthorizationService auth,
+        PhotoService photos,
+        OrderService orderService)
     {
         _store = store;
         _auth = auth;
         _photos = photos;
+        _orderService = orderService;
     }
 
     [Authorize(Roles = "Customer")]
@@ -35,7 +41,7 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public ActionResult<OrderDto> PlaceOrder([FromBody] CreateOrderRequest req)
     {
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.Id == req.RestaurantId);
+        var restaurant = _store.Restaurants.GetValueOrDefault(req.RestaurantId);
         if (restaurant is null) return NotFound();
 
         decimal serverComputedTotal = 0m;
@@ -49,19 +55,7 @@ public class OrdersController : ControllerBase
         }
 
         var customerId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var order = new Order
-        {
-            Id = _store.Orders.Max(o => o.Id) + 1,
-            CustomerId = customerId,
-            RestaurantId = restaurant.Id,
-            RestaurantOwnerId = restaurant.OwnerId,
-            Status = OrderStatus.Pending,
-            TotalEtb = serverComputedTotal,
-            IsPaid = false,
-            PaymentMethod = "Telebirr",
-            PaymentReference = $"TB-{Random.Shared.Next(10000, 99999)}"
-        };
-        _store.Orders.Add(order);
+        var order = _orderService.PlaceOrder(customerId, restaurant, serverComputedTotal, HttpContext.TraceIdentifier);
 
         return CreatedAtAction(nameof(GetOne), new { id = order.Id }, ToDto(order));
     }
@@ -73,7 +67,7 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> GetOne(int id)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == id);
+        var order = _store.Orders.GetValueOrDefault(id);
         if (order is null) return NotFound();
 
         var result = await _auth.AuthorizeAsync(User, order, OrderOperations.Read);
@@ -81,6 +75,27 @@ public class OrdersController : ControllerBase
 
         return Ok(ToDto(order));
     }
+
+    [Authorize(Roles = "Customer,Restaurant")]
+    [EnableRateLimiting("orders")]
+    [HttpPost("{id:int}/cancel")]
+    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<OrderDto>> Cancel(int id)
+    {
+        var order = _store.Orders.GetValueOrDefault(id);
+        if (order is null) return NotFound();
+
+        var result = await _auth.AuthorizeAsync(User, order, OrderOperations.Cancel);
+        if (!result.Succeeded) return Forbid();
+
+        _orderService.CancelOrder(order, HttpContext.TraceIdentifier);
+        return Ok(ToDto(order));
+    }
+
     [Authorize(Roles = "Customer,Restaurant")]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -98,25 +113,6 @@ public class OrdersController : ControllerBase
         _store.Orders.TryRemove(id, out _);
         return NoContent();
     }
-    [Authorize(Roles = "Customer,Restaurant")]
-    [EnableRateLimiting("orders")]
-    [HttpPost("{id:int}/cancel")]
-    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
-    public async Task<ActionResult<OrderDto>> Cancel(int id)
-    {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == id);
-        if (order is null) return NotFound();
-
-        var result = await _auth.AuthorizeAsync(User, order, OrderOperations.Cancel);
-        if (!result.Succeeded) return Forbid();
-
-        order.Status = OrderStatus.Cancelled;
-        return Ok(ToDto(order));
-    }
 
     [Authorize(Roles = "Restaurant,Courier")]
     [EnableRateLimiting("orders")]
@@ -128,13 +124,13 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<OrderDto>> UpdateStatus(int id, [FromBody] UpdateOrderStatusRequest req)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == id);
+        var order = _store.Orders.GetValueOrDefault(id);
         if (order is null) return NotFound();
 
         var result = await _auth.AuthorizeAsync(User, order, OrderOperations.UpdateStatus);
         if (!result.Succeeded) return Forbid();
 
-        order.Status = req.Status;
+        _orderService.UpdateStatus(order, req.Status, HttpContext.TraceIdentifier);
         return Ok(ToDto(order));
     }
 
@@ -146,7 +142,7 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PaymentDetailDto>> ViewPayment(int id)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == id);
+        var order = _store.Orders.GetValueOrDefault(id);
         if (order is null) return NotFound();
 
         var result = await _auth.AuthorizeAsync(User, order, OrderOperations.ViewPayment);
@@ -171,7 +167,7 @@ public class OrdersController : ControllerBase
         [FromForm] string? caption,
         CancellationToken ct)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == id);
+        var order = _store.Orders.GetValueOrDefault(id);
         if (order is null) return NotFound();
 
         var can = await _auth.AuthorizeAsync(User, order, OrderOperations.UploadConfirmation);
@@ -220,7 +216,7 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetConfirmation(int id, CancellationToken ct)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == id);
+        var order = _store.Orders.GetValueOrDefault(id);
         if (order?.ConfirmationPhoto is null) return NotFound();
 
         var can = await _auth.AuthorizeAsync(User, order, OrderOperations.Read);

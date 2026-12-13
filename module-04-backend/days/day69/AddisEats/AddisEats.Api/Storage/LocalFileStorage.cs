@@ -57,6 +57,18 @@ public class LocalFileStorage : IFileStorage
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<StoredFileInfo>> ListFilesAsync(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var items = Directory
+            .EnumerateFiles(_rootPath)
+            .Select(path => new FileInfo(path))
+            .Select(fi => new StoredFileInfo(fi.Name, fi.CreationTimeUtc))
+            .ToList();
+
+        return Task.FromResult<IReadOnlyList<StoredFileInfo>>(items);
+    }
+
     private string ResolveSafePath(string storedName)
     {
         var rootWithSeparator = _rootPath.EndsWith(Path.DirectorySeparatorChar)
@@ -68,17 +80,5 @@ public class LocalFileStorage : IFileStorage
             throw new InvalidOperationException("INVALID_PATH");
 
         return fullPath;
-    }
-    // In Storage/LocalFileStorage.cs:
-    public Task<IReadOnlyList<StoredFileInfo>> ListFilesAsync(CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        var items = Directory
-            .EnumerateFiles(_rootPath)
-            .Select(path => new FileInfo(path))
-            .Select(fi => new StoredFileInfo(fi.Name, fi.CreationTimeUtc))
-            .ToList();
-
-        return Task.FromResult<IReadOnlyList<StoredFileInfo>>(items);
     }
 }

@@ -35,7 +35,7 @@ public class ComplaintsController : ControllerBase
         int orderId,
         [FromBody] CreateComplaintRequest req)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == orderId);
+        var order = _store.Orders.GetValueOrDefault(orderId);
         if (order is null) return NotFound();
 
         var can = await _auth.AuthorizeAsync(User, order, OrderOperations.FileComplaint);
@@ -44,7 +44,7 @@ public class ComplaintsController : ControllerBase
         var customerId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var complaint = new OrderComplaint
         {
-            Id = _store.Complaints.DefaultIfEmpty().Max(c => c?.Id ?? 0) + 1,
+            Id = _store.NextComplaintId(),
             OrderId = order.Id,
             CustomerId = customerId,
             Text = req.Text.Trim(),
@@ -53,9 +53,8 @@ public class ComplaintsController : ControllerBase
             SupportQueue = "GeneralSupport",
             CreatedAtUtc = DateTime.UtcNow
         };
-        _store.Complaints.Add(complaint);
+        _store.Complaints[complaint.Id] = complaint;
 
-        // Raise event and return 201 immediately — nothing waits for the model
         _events.Raise(new ComplaintRaisedEvent(complaint.Id, HttpContext.TraceIdentifier));
 
         var dto = ToDto(complaint);
@@ -69,9 +68,9 @@ public class ComplaintsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ComplaintDto>> GetComplaint(int orderId, int complaintId)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == orderId);
-        var complaint = _store.Complaints.FirstOrDefault(c => c.Id == complaintId && c.OrderId == orderId);
-        if (order is null || complaint is null) return NotFound();
+        var order = _store.Orders.GetValueOrDefault(orderId);
+        var complaint = _store.Complaints.GetValueOrDefault(complaintId);
+        if (order is null || complaint is null || complaint.OrderId != orderId) return NotFound();
 
         var can = await _auth.AuthorizeAsync(User, order, OrderOperations.Read);
         if (!can.Succeeded) return Forbid();

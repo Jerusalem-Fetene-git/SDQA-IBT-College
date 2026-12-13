@@ -25,24 +25,23 @@ public class NotificationsController : ControllerBase
     public ActionResult<NotificationPreference> UpdateOrderStatusPreference([FromBody] UpdateNotificationPreferenceRequest req)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var pref = _store.NotificationPreferences.FirstOrDefault(p => p.UserId == userId && p.Kind == "OrderStatus");
+        var key = $"{userId}:OrderStatus";
 
-        if (pref is null)
-        {
-            pref = new NotificationPreference
+        var pref = _store.NotificationPreferences.AddOrUpdate(
+            key,
+            _ => new NotificationPreference
             {
                 UserId = userId,
                 Kind = "OrderStatus",
                 Email = req.Email,
                 Sms = req.Sms
-            };
-            _store.NotificationPreferences.Add(pref);
-        }
-        else
-        {
-            pref.Email = req.Email;
-            pref.Sms = req.Sms;
-        }
+            },
+            (_, existing) =>
+            {
+                existing.Email = req.Email;
+                existing.Sms = req.Sms;
+                return existing;
+            });
 
         return Ok(pref);
     }
@@ -53,7 +52,7 @@ public class NotificationsController : ControllerBase
     public ActionResult<IEnumerable<SentNotificationRecord>> GetMySentNotifications()
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        return Ok(_store.SentNotifications.Where(s => s.RecipientUserId == userId));
+        return Ok(_store.SentNotifications.Values.Where(s => s.RecipientUserId == userId));
     }
 
     [Authorize(Roles = "Restaurant")]
@@ -62,5 +61,5 @@ public class NotificationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public ActionResult<IEnumerable<DeadLetterNotification>> GetDeadLetters() =>
-        Ok(_store.DeadLetters);
+        Ok(_store.DeadLetters.ToArray());
 }
