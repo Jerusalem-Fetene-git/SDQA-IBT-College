@@ -1,0 +1,145 @@
+@baseUrl = https://localhost:7001
+
+### ============================================================
+### 1. SECURITY HEADERS, CORS PREFLIGHT & PAGINATION CLAMPING
+### ============================================================
+
+### Check security headers (Inspect response: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, CSP; no Server)
+GET {{baseUrl}}/api/restaurants?page=1&limit=1000000
+
+### CORS Preflight from allowed development origin (Expected: 204 No Content + Allow-Origin)
+OPTIONS {{baseUrl}}/api/orders
+Origin: http://localhost:5173
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+
+### CORS Preflight from untrusted origin (Expected: no Access-Control-Allow-Origin returned)
+OPTIONS {{baseUrl}}/api/orders
+Origin: https://evil.example
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+
+### ============================================================
+### 2. OVER-POSTING ON REGISTER & USER ENUMERATION CHECK
+### ============================================================
+
+### Hostile Register: attempts to set "role": "Restaurant" (Expected: 201 Created with role="Customer")
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "phone": "+251911998877",
+  "email": "hostile@customer.et",
+  "fullName": "Hostile Tester",
+  "password": "StrongPassword!1",
+  "role": "Restaurant",
+  "verified": true
+}
+
+### Non-existent user login (Expected: 401 generic "Invalid credentials.", no "No such user")
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "nobody@customer.et", "password": "WrongPassword1!" }
+
+### ============================================================
+### 3. LOGIN TOKENS (Valid Credentials)
+### ============================================================
+
+### Customer 1: Almaz
+# @name loginAlmaz
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "almaz@customer.et", "password": "AddisEats!2026" }
+
+### Customer 2: Dawit
+# @name loginDawit
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "dawit@customer.et", "password": "AddisEats!2026" }
+
+### Restaurant 1: Lucy Kitchen
+# @name loginLucy
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "lucy@restaurant.et", "password": "AddisEats!2026" }
+
+### Courier 1: Abel
+# @name loginAbel
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "abel@courier.et", "password": "AddisEats!2026" }
+
+### ============================================================
+### 4. REFRESH TOKEN ROTATION (Single-Use Check)
+### ============================================================
+
+### First refresh succeeds (Expected: 200 OK with new accessToken + new refreshToken)
+# @name refreshAlmaz
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{loginAlmaz.response.body.refreshToken}}" }
+
+### Replaying the rotated old refresh token fails (Expected: 401 Unauthorized)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{loginAlmaz.response.body.refreshToken}}" }
+
+### ============================================================
+### 5. HOSTILE ORDER TAMPERING (totalEtb, customerId, isPaid, >50 items)
+### ============================================================
+
+### Dawit sends totalEtb=1, customerId=1, isPaid=true (Expected: 201 Created with customerId=2, totalEtb=900, isPaid=false)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "customerId": 1,
+  "totalEtb": 1,
+  "isPaid": true,
+  "items": [
+    { "menuItemId": 1, "quantity": 2 }
+  ]
+}
+
+### Excessive item quantity > 50 (Expected: 400 Bad Request)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "items": [
+    { "menuItemId": 1, "quantity": 500 }
+  ]
+}
+
+### ============================================================
+### 6. CROSS-ACCOUNT BOLA / ROLE CHECKS
+### ============================================================
+
+### Dawit tries to read Almaz's Order 91 (Expected: 403 Forbidden)
+GET {{baseUrl}}/api/orders/91
+Authorization: Bearer {{loginDawit.response.body.accessToken}}
+
+### Courier Abel tries to create menu item (Expected: 403 Forbidden)
+POST {{baseUrl}}/api/restaurants/1/menu-items
+Authorization: Bearer {{loginAbel.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Kitfo", "priceEtb": 600 }
+
+### ============================================================
+### 7. RATE LIMITING & 10 MB PAYLOAD TESTS (Run via curl / loop)
+### ============================================================
+### Test 6th auth request in 1 minute -> Expected: 429 + Retry-After header
+### Test 11th order request in 1 minute by same user -> Expected: 429 + Retry-After header
+### Test 10 MB body against POST /api/orders -> Expected: 413 Payload Too Large
