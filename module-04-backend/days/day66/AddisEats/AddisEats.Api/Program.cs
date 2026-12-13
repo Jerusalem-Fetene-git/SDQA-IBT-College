@@ -2,17 +2,18 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using AddisEats.Api.Authorization;
+using AddisEats.Api.Events;
+using AddisEats.Api.Hubs;
 using AddisEats.Api.Models;
+using AddisEats.Api.Notifications;
 using AddisEats.Api.Services;
+using AddisEats.Api.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using AddisEats.Api.Events;
-using AddisEats.Api.Notifications;
-using AddisEats.Api.Storage; // add at top
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,25 +32,6 @@ builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>
 builder.Services.AddSingleton<InMemoryStore>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-//
-// Inside service   registrations:
-builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
-builder.Services.AddScoped<PhotoService>();
-
-
-// Notification & event bus registrations
-builder.Services.AddSingleton<TemplateRenderer>();
-builder.Services.AddScoped<IEmailSender, FileEmailSender>();
-builder.Services.AddScoped<ISmsSender, FileSmsSender>();
-builder.Services.AddScoped<INotificationChannel, EmailChannel>();
-builder.Services.AddScoped<INotificationChannel, SmsChannel>();
-builder.Services.AddScoped<NotificationDispatcher>();
-builder.Services.AddScoped<OrderNotificationHandlers>();
-builder.Services.AddScoped<OrderService>();
-
-builder.Services.AddSingleton<InMemoryEventBus>();
-builder.Services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<InMemoryEventBus>());
-builder.Services.AddHostedService(sp => sp.GetRequiredService<InMemoryEventBus>());
 
 builder.Services.AddSwaggerGen(c =>
 {
@@ -75,7 +57,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// 3. Configuration-driven CORS (no AllowAnyOrigin, no localhost in production config)
+// 3. Configuration-driven CORS (with SignalR negotiate headers)
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(options =>
 {
@@ -85,13 +67,13 @@ builder.Services.AddCors(options =>
         {
             policy.WithOrigins(allowedOrigins)
                   .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-                  .WithHeaders("Authorization", "Content-Type")
+                  .WithHeaders("Authorization", "Content-Type", "X-Requested-With", "X-SignalR-User-Agent")
                   .AllowCredentials();
         }
     });
 });
 
-// 4. JWT Authentication
+// 4. JWT Authentication (query-string token accepted ONLY for /hubs)
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -106,6 +88,20 @@ builder.Services
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey))
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = ctx =>
+            {
+                var token = ctx.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) &&
+                    ctx.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    ctx.Token = token;
+                }
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -126,7 +122,29 @@ builder.Services.AddSingleton<IAuthorizationHandler, OrderRestaurantHandler>();
 builder.Services.AddSingleton<IAuthorizationHandler, OrderCourierHandler>();
 builder.Services.AddSingleton<IAuthorizationHandler, RestaurantOwnerHandler>();
 
-// 6. Rate limiting with Retry-After header & subject partitioning
+// 6. File storage & photo validation (Day 64)
+builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<PhotoService>();
+
+// 7. Notifications & decoupled event bus (Day 65)
+builder.Services.AddSingleton<TemplateRenderer>();
+builder.Services.AddScoped<IEmailSender, FileEmailSender>();
+builder.Services.AddScoped<ISmsSender, FileSmsSender>();
+builder.Services.AddScoped<INotificationChannel, EmailChannel>();
+builder.Services.AddScoped<INotificationChannel, SmsChannel>();
+builder.Services.AddScoped<NotificationDispatcher>();
+builder.Services.AddScoped<OrderNotificationHandlers>();
+builder.Services.AddScoped<OrderService>();
+
+builder.Services.AddSingleton<InMemoryEventBus>();
+builder.Services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<InMemoryEventBus>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<InMemoryEventBus>());
+
+// 8. SignalR real-time hub & notifier (Day 66)
+builder.Services.AddSignalR();
+builder.Services.AddScoped<OrderNotifier>();
+
+// 9. Rate limiting with Retry-After header & subject partitioning
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -186,7 +204,7 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 
-// 7. Global safe error handler (preserves 413/400 status codes, never leaks stack traces)
+// 10. Global safe error handler (preserves 413/400 status codes, never leaks stack traces)
 app.UseExceptionHandler(errApp =>
 {
     errApp.Run(async context =>
@@ -195,12 +213,11 @@ app.UseExceptionHandler(errApp =>
         if (feature?.Error is BadHttpRequestException badReq)
         {
             context.Response.StatusCode = badReq.StatusCode;
-            var title = badReq.StatusCode == StatusCodes.Status413PayloadTooLarge
-                ? "Request body too large."
-                : "Bad request.";
+            var isTooLarge = badReq.StatusCode == StatusCodes.Status413PayloadTooLarge;
             await context.Response.WriteAsJsonAsync(new
             {
-                title,
+                code = isTooLarge ? "FILE_TOO_LARGE" : "BAD_REQUEST",
+                title = isTooLarge ? "Maximum upload size exceeded." : "Bad request.",
                 status = badReq.StatusCode,
                 traceId = context.TraceIdentifier
             });
@@ -217,14 +234,14 @@ app.UseExceptionHandler(errApp =>
     });
 });
 
-// 8. HTTPS redirection & production HSTS
+// 11. HTTPS redirection & production HSTS
 app.UseHttpsRedirection();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }
 
-// 9. Security headers middleware (set before next())
+// 12. Security headers middleware (set before next())
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -242,7 +259,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// 10. Strict middleware order: CORS -> Authentication -> RateLimiter -> Authorization
+// 13. Strict middleware order: CORS -> Authentication -> RateLimiter -> Authorization
 app.UseCors("AddisEatsCors");
 app.UseAuthentication();
 app.UseRateLimiter();
@@ -252,5 +269,6 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
    .AllowAnonymous();
 
 app.MapControllers();
+app.MapHub<OrderHub>(HubConstants.OrdersHubRoute);
 
 app.Run();

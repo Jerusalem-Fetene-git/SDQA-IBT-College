@@ -67,6 +67,9 @@ public class Order
 
     // Inside Order class:
 public DateTime PlacedOnUtc { get; set; } = DateTime.UtcNow;
+
+    // Inside Order class:
+    public long Version { get; set; } = 1;
 }
 
 // Strict Input DTOs (Allow-lists — never accept Role, CustomerId, TotalEtb, or IsPaid)
@@ -128,3 +131,10 @@ public record PhotoUploadResponseDto(
     long SizeBytes,
     string? Caption,
     string Url);
+
+// Add DTO (change only — no entities, tokens, money, or PII):
+public record OrderStatusChangedDto(
+    int OrderId,
+    string Status,
+    long Sequence,
+    DateTime UpdatedAtUtc);

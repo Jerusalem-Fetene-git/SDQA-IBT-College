@@ -38,16 +38,26 @@ public class OrderService
     public void CancelOrder(Order order, string correlationId)
     {
         order.Status = OrderStatus.Cancelled;
+        order.Version++;
         _events.Raise(new OrderCancelledEvent(order.Id, correlationId));
+        _events.Raise(new OrderStatusChangedEvent(
+            order.Id,
+            order.Status.ToString(),
+            order.Version,
+            DateTime.UtcNow,
+            correlationId));
     }
 
     public void UpdateStatus(Order order, OrderStatus newStatus, string correlationId)
     {
         order.Status = newStatus;
+        order.Version++;
 
-        if (newStatus == OrderStatus.OutForDelivery)
-            _events.Raise(new OrderOutForDeliveryEvent(order.Id, correlationId));
-        else if (newStatus == OrderStatus.Delivered)
-            _events.Raise(new OrderDeliveredEvent(order.Id, correlationId));
+        _events.Raise(new OrderStatusChangedEvent(
+            order.Id,
+            newStatus.ToString(),
+            order.Version,
+            DateTime.UtcNow,
+            correlationId));
     }
 }

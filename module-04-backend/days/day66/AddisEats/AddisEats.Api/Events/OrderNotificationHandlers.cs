@@ -1,3 +1,4 @@
+using AddisEats.Api.Hubs;
 using AddisEats.Api.Notifications;
 using AddisEats.Api.Services;
 
@@ -7,21 +8,43 @@ public class OrderNotificationHandlers
 {
     private readonly InMemoryStore _store;
     private readonly NotificationDispatcher _dispatcher;
+    private readonly OrderNotifier _notifier;
 
-    public OrderNotificationHandlers(InMemoryStore store, NotificationDispatcher dispatcher)
+    public OrderNotificationHandlers(
+        InMemoryStore store,
+        NotificationDispatcher dispatcher,
+        OrderNotifier notifier)
     {
         _store = store;
         _dispatcher = dispatcher;
+        _notifier = notifier;
     }
 
     public Task HandleAsync(IDomainEvent domainEvent, CancellationToken ct) => domainEvent switch
     {
         OrderPlacedEvent e => OnOrderPlacedAsync(e, ct),
         OrderCancelledEvent e => OnOrderCancelledAsync(e, ct),
-        OrderDeliveredEvent e => OnOrderDeliveredAsync(e, ct),
-        OrderOutForDeliveryEvent e => OnOutForDeliveryAsync(e, ct),
+        OrderStatusChangedEvent e => OnOrderStatusChangedAsync(e, ct),
         _ => Task.CompletedTask
     };
+
+    private async Task OnOrderStatusChangedAsync(OrderStatusChangedEvent e, CancellationToken ct)
+    {
+        // 1. Fast path: push DTO to SignalR watchers
+        await _notifier.StatusChangedAsync(
+            e.OrderId,
+            e.NewStatus,
+            e.Sequence,
+            e.UpdatedAtUtc,
+            e.CorrelationId,
+            ct);
+
+        // 2. Guaranteed path: trigger Day 65 Email/SMS notifications for key transitions
+        if (e.NewStatus == nameof(Models.OrderStatus.OutForDelivery))
+            await OnOutForDeliveryAsync(new OrderOutForDeliveryEvent(e.OrderId, e.CorrelationId), ct);
+        else if (e.NewStatus == nameof(Models.OrderStatus.Delivered))
+            await OnOrderDeliveredAsync(new OrderDeliveredEvent(e.OrderId, e.CorrelationId), ct);
+    }
 
     private async Task OnOrderPlacedAsync(OrderPlacedEvent e, CancellationToken ct)
     {
@@ -35,7 +58,6 @@ public class OrderNotificationHandlers
         var totalEtb = Formatting.FormatEtb(order.TotalEtb);
         var placedAt = Formatting.FormatAddisTimestamp(order.PlacedOnUtc);
 
-        // 1. Customer: Email + SMS (Subject contains ZERO personal data)
         var customerSms = $"Addis Eats: order {orderRef} confirmed.\n{restaurant.Name}, {totalEtb}.\nTrack status in your Addis Eats app.";
         await _dispatcher.DispatchAsync(
             new Notification(
@@ -59,7 +81,6 @@ public class OrderNotificationHandlers
             new[] { "email", "sms" },
             ct);
 
-        // 2. Restaurant: Email
         await _dispatcher.DispatchAsync(
             new Notification(
                 EventType: nameof(OrderPlacedEvent),
@@ -94,7 +115,6 @@ public class OrderNotificationHandlers
         var totalEtb = Formatting.FormatEtb(order.TotalEtb);
         var updatedAt = Formatting.FormatAddisTimestamp(DateTime.UtcNow);
 
-        // Customer: Email
         await _dispatcher.DispatchAsync(
             new Notification(
                 EventType: nameof(OrderCancelledEvent),
@@ -117,7 +137,6 @@ public class OrderNotificationHandlers
             new[] { "email" },
             ct);
 
-        // Restaurant: Email
         await _dispatcher.DispatchAsync(
             new Notification(
                 EventType: nameof(OrderCancelledEvent),
@@ -140,7 +159,6 @@ public class OrderNotificationHandlers
             new[] { "email" },
             ct);
 
-        // Courier: SMS if assigned
         if (order.CourierId is not null)
         {
             var courier = _store.Users.FirstOrDefault(u => u.Id == order.CourierId);
@@ -175,7 +193,6 @@ public class OrderNotificationHandlers
         var totalEtb = Formatting.FormatEtb(order.TotalEtb);
         var deliveredAt = Formatting.FormatAddisTimestamp(DateTime.UtcNow);
 
-        // Customer: Email (respects OrderStatus preference)
         await _dispatcher.DispatchAsync(
             new Notification(
                 EventType: nameof(OrderDeliveredEvent),
@@ -198,7 +215,6 @@ public class OrderNotificationHandlers
             new[] { "email" },
             ct);
 
-        // Restaurant: queue into daily digest rather than emailing per delivery
         _store.DailyDigestEntries.Add(new DigestEntry(restaurant.Id, orderRef, order.TotalEtb, DateTime.UtcNow));
     }
 
