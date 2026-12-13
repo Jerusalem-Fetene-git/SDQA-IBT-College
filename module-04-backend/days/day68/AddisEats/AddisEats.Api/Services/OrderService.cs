@@ -18,7 +18,7 @@ public class OrderService
     {
         var order = new Order
         {
-            Id = _store.Orders.Max(o => o.Id) + 1,
+            Id = _store.NextOrderId(),
             CustomerId = customerId,
             RestaurantId = restaurant.Id,
             RestaurantOwnerId = restaurant.OwnerId,
@@ -30,7 +30,7 @@ public class OrderService
             PaymentReference = $"TB-{Random.Shared.Next(10000, 99999)}"
         };
 
-        _store.Orders.Add(order);
+        _store.Orders[order.Id] = order;
         _events.Raise(new OrderPlacedEvent(order.Id, correlationId));
         return order;
     }

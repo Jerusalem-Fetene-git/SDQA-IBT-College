@@ -30,7 +30,6 @@ public class OrderNotificationHandlers
 
     private async Task OnOrderStatusChangedAsync(OrderStatusChangedEvent e, CancellationToken ct)
     {
-        // 1. Fast path: push DTO to SignalR watchers
         await _notifier.StatusChangedAsync(
             e.OrderId,
             e.NewStatus,
@@ -39,7 +38,6 @@ public class OrderNotificationHandlers
             e.CorrelationId,
             ct);
 
-        // 2. Guaranteed path: trigger Day 65 Email/SMS notifications for key transitions
         if (e.NewStatus == nameof(Models.OrderStatus.OutForDelivery))
             await OnOutForDeliveryAsync(new OrderOutForDeliveryEvent(e.OrderId, e.CorrelationId), ct);
         else if (e.NewStatus == nameof(Models.OrderStatus.Delivered))
@@ -48,11 +46,13 @@ public class OrderNotificationHandlers
 
     private async Task OnOrderPlacedAsync(OrderPlacedEvent e, CancellationToken ct)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == e.OrderId);
-        var customer = _store.Users.FirstOrDefault(u => u.Id == order?.CustomerId);
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.Id == order?.RestaurantId);
-        var owner = _store.Users.FirstOrDefault(u => u.Id == restaurant?.OwnerId);
-        if (order is null || customer is null || restaurant is null || owner is null) return;
+        var order = _store.Orders.GetValueOrDefault(e.OrderId);
+        if (order is null) return;
+
+        var customer = _store.Users.GetValueOrDefault(order.CustomerId);
+        var restaurant = _store.Restaurants.GetValueOrDefault(order.RestaurantId);
+        var owner = restaurant is null ? null : _store.Users.GetValueOrDefault(restaurant.OwnerId);
+        if (customer is null || restaurant is null || owner is null) return;
 
         var orderRef = Formatting.FormatOrderReference(order.PlacedOnUtc, order.Id);
         var totalEtb = Formatting.FormatEtb(order.TotalEtb);
@@ -105,11 +105,13 @@ public class OrderNotificationHandlers
 
     private async Task OnOrderCancelledAsync(OrderCancelledEvent e, CancellationToken ct)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == e.OrderId);
-        var customer = _store.Users.FirstOrDefault(u => u.Id == order?.CustomerId);
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.Id == order?.RestaurantId);
-        var owner = _store.Users.FirstOrDefault(u => u.Id == restaurant?.OwnerId);
-        if (order is null || customer is null || restaurant is null || owner is null) return;
+        var order = _store.Orders.GetValueOrDefault(e.OrderId);
+        if (order is null) return;
+
+        var customer = _store.Users.GetValueOrDefault(order.CustomerId);
+        var restaurant = _store.Restaurants.GetValueOrDefault(order.RestaurantId);
+        var owner = restaurant is null ? null : _store.Users.GetValueOrDefault(restaurant.OwnerId);
+        if (customer is null || restaurant is null || owner is null) return;
 
         var orderRef = Formatting.FormatOrderReference(order.PlacedOnUtc, order.Id);
         var totalEtb = Formatting.FormatEtb(order.TotalEtb);
@@ -159,9 +161,9 @@ public class OrderNotificationHandlers
             new[] { "email" },
             ct);
 
-        if (order.CourierId is not null)
+        if (order.CourierId is int courierId)
         {
-            var courier = _store.Users.FirstOrDefault(u => u.Id == order.CourierId);
+            var courier = _store.Users.GetValueOrDefault(courierId);
             if (courier is not null)
             {
                 await _dispatcher.DispatchAsync(
@@ -184,10 +186,12 @@ public class OrderNotificationHandlers
 
     private async Task OnOrderDeliveredAsync(OrderDeliveredEvent e, CancellationToken ct)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == e.OrderId);
-        var customer = _store.Users.FirstOrDefault(u => u.Id == order?.CustomerId);
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.Id == order?.RestaurantId);
-        if (order is null || customer is null || restaurant is null) return;
+        var order = _store.Orders.GetValueOrDefault(e.OrderId);
+        if (order is null) return;
+
+        var customer = _store.Users.GetValueOrDefault(order.CustomerId);
+        var restaurant = _store.Restaurants.GetValueOrDefault(order.RestaurantId);
+        if (customer is null || restaurant is null) return;
 
         var orderRef = Formatting.FormatOrderReference(order.PlacedOnUtc, order.Id);
         var totalEtb = Formatting.FormatEtb(order.TotalEtb);
@@ -215,15 +219,17 @@ public class OrderNotificationHandlers
             new[] { "email" },
             ct);
 
-        _store.DailyDigestEntries.Add(new DigestEntry(restaurant.Id, orderRef, order.TotalEtb, DateTime.UtcNow));
+        _store.DailyDigestEntries.Enqueue(new DigestEntry(restaurant.Id, orderRef, order.TotalEtb, DateTime.UtcNow));
     }
 
     private async Task OnOutForDeliveryAsync(OrderOutForDeliveryEvent e, CancellationToken ct)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == e.OrderId);
-        var customer = _store.Users.FirstOrDefault(u => u.Id == order?.CustomerId);
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.Id == order?.RestaurantId);
-        if (order is null || customer is null || restaurant is null) return;
+        var order = _store.Orders.GetValueOrDefault(e.OrderId);
+        if (order is null) return;
+
+        var customer = _store.Users.GetValueOrDefault(order.CustomerId);
+        var restaurant = _store.Restaurants.GetValueOrDefault(order.RestaurantId);
+        if (customer is null || restaurant is null) return;
 
         var orderRef = Formatting.FormatOrderReference(order.PlacedOnUtc, order.Id);
 

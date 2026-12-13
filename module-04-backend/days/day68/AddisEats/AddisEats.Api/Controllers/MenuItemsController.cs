@@ -39,7 +39,8 @@ public class MenuItemsController : ControllerBase
         [FromForm] string? caption,
         CancellationToken ct)
     {
-        var restaurant = _store.Restaurants.FirstOrDefault(r => r.MenuItems.Any(m => m.Id == id));
+        //var restaurant = _store.Restaurants.FirstOrDefault(r => r.MenuItems.Any(m => m.Id == id));
+        var restaurant = _store.Restaurants.Values.FirstOrDefault(r => r.MenuItems.Any(m => m.Id == id));
         var menuItem = restaurant?.MenuItems.FirstOrDefault(m => m.Id == id);
         if (restaurant is null || menuItem is null) return NotFound();
 
@@ -91,7 +92,8 @@ public class MenuItemsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPhoto(int id, CancellationToken ct)
     {
-        var menuItem = _store.Restaurants.SelectMany(r => r.MenuItems).FirstOrDefault(m => m.Id == id);
+       // var menuItem = _store.Restaurants.SelectMany(r => r.MenuItems).FirstOrDefault(m => m.Id == id);
+        var menuItem = _store.Restaurants.Values.SelectMany(r => r.MenuItems).FirstOrDefault(m => m.Id == id);
         if (menuItem?.Photo is null) return NotFound();
 
         var stream = await _photos.OpenPhotoAsync(menuItem.Photo, ct);

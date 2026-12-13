@@ -1,4 +1,3 @@
-// Events/ComplaintClassificationHandler.cs
 using System.Security.Cryptography;
 using System.Text;
 using AddisEats.Api.Ai;
@@ -28,7 +27,7 @@ public class ComplaintClassificationHandler
 
     public async Task HandleAsync(ComplaintRaisedEvent e, CancellationToken ct)
     {
-        var complaint = _store.Complaints.FirstOrDefault(c => c.Id == e.ComplaintId);
+        var complaint = _store.Complaints.GetValueOrDefault(e.ComplaintId);
         if (complaint is null) return;
 
         // 1. Strip PII before hashing or contacting model
@@ -49,7 +48,7 @@ public class ComplaintClassificationHandler
         }
 
         // 3. Call IAiClient (never cache failures)
-        _store.AiProviderCallCount++;
+        var providerCalls = _store.IncrementAiCalls();
         var result = await _ai.ClassifyComplaintAsync(scrubbed.SanitizedText, ct);
 
         if (result.IsSuccess && result.Value is not null)
@@ -59,7 +58,7 @@ public class ComplaintClassificationHandler
 
             _logger.LogInformation(
                 "AI complaint classified. ComplaintId={ComplaintId}, Category={Category}, Confidence={Confidence}, ProviderCalls={ProviderCalls}, CorrelationId={CorrelationId}",
-                complaint.Id, result.Value.Category, result.Value.Confidence, _store.AiProviderCallCount, e.CorrelationId);
+                complaint.Id, result.Value.Category, result.Value.Confidence, providerCalls, e.CorrelationId);
             return;
         }
 

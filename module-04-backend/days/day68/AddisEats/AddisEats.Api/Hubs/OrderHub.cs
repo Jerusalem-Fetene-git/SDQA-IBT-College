@@ -24,7 +24,8 @@ public class OrderHub : Hub
 
     public async Task Watch(int orderId)
     {
-        var order = _store.Orders.FirstOrDefault(o => o.Id == orderId);
+      //  var order = _store.Orders.FirstOrDefault(o => o.Id == orderId);
+        var order = _store.Orders.GetValueOrDefault(orderId);
         if (order is null) return;
 
         var can = await _auth.AuthorizeAsync(Context.User!, order, OrderOperations.Read);
