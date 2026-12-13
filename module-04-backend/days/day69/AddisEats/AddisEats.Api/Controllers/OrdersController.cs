@@ -81,7 +81,23 @@ public class OrdersController : ControllerBase
 
         return Ok(ToDto(order));
     }
+    [Authorize(Roles = "Customer,Restaurant")]
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteOrder(int id)
+    {
+        var order = _store.Orders.GetValueOrDefault(id);
+        if (order is null) return NotFound();
 
+        var can = await _auth.AuthorizeAsync(User, order, OrderOperations.Cancel);
+        if (!can.Succeeded) return Forbid();
+
+        _store.Orders.TryRemove(id, out _);
+        return NoContent();
+    }
     [Authorize(Roles = "Customer,Restaurant")]
     [EnableRateLimiting("orders")]
     [HttpPost("{id:int}/cancel")]
