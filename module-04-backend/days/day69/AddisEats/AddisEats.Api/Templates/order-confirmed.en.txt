@@ -1,0 +1,6 @@
+Dear {{CustomerName}},
+
+Your order {{OrderRef}} from {{RestaurantName}} for {{TotalEtb}} is confirmed.
+Placed at: {{PlacedAt}} (Addis Ababa time).
+
+Thank you for ordering with Addis Eats.

@@ -1,0 +1,4 @@
+Hello {{RecipientName}},
+
+Order {{OrderRef}} with {{RestaurantName}} ({{TotalEtb}}) has been cancelled.
+Updated at: {{UpdatedAt}} (Addis Ababa time).
